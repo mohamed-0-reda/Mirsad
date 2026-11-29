@@ -8,7 +8,7 @@
   inset-inline-start: 0.85rem;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: #9f8c78;
 }
 
 .search-box input {
@@ -20,21 +20,21 @@
   font-size: 1.05rem;
 }
 
-.text-expired { color: #dc3545; }
-.text-critical { color: #ea580c; }
-.text-warning { color: #a16207; }
-.text-ok { color: #198754; }
+.text-expired { color: #ff8f91; }
+.text-critical { color: #ffc18c; }
+.text-warning { color: #f2d6a3; }
+.text-ok { color: #c5e3c6; }
 
 .row-expired td {
-  background: #fff5f6;
+  background: #402321;
 }
 
 .row-expired:hover td {
-  background: #fdecef;
+  background: #4a2c2c;
 }
 
 .row-critical td {
-  background: #fff9f3;
+  background: #493126;
 }
 
 @media (max-width: 767.98px) {

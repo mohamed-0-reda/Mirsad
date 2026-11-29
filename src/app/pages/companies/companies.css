@@ -8,7 +8,7 @@
   inset-inline-start: 0.85rem;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: #9f8c78;
 }
 
 .search-box input {
@@ -23,15 +23,15 @@
 }
 
 tr.refuses td {
-  background: #fff8f8;
+  background: #402321;
 }
 
 tr.refuses:hover td {
-  background: #fdeeee;
+  background: #4a2c2c;
 }
 
-.policy-box { background: #222638 !important; border-color: #3c435c !important; color: #e8eaf2; }
+.policy-box { background: #30241c !important; border-color: #5a4431 !important; color: #f1e4d1; }
 .policy-box .form-label,.policy-box .form-check-label { color: #d8dbea; }
-.policy-box .form-text { color: #a5abc0 !important; }
-tr.refuses td { background: #30232b !important; color: #f2e8ec !important; }
-tr.refuses:hover td { background: #3a2933 !important; }
+.policy-box .form-text { color: #b8a590 !important; }
+tr.refuses td { background: #402321 !important; color: #f2e4d1 !important; }
+tr.refuses:hover td { background: #4a2c2c !important; }
