@@ -211,7 +211,8 @@ export class Products {
   }
 
   setStatus(status: StatusFilter): void {
-    this.statusFilter.set(status);
+    // Tapping the active chip again clears the filter.
+    this.statusFilter.set(this.statusFilter() === status ? 'all' : status);
     this.page.set(1);
   }
 
