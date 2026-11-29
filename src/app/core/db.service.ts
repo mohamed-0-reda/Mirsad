@@ -46,12 +46,25 @@ function fk(value: string | null | undefined): string | null {
   return isUuid(value) ? (value as string) : null;
 }
 
-/** Drop undefined values so Postgres column defaults apply. */
-function stripUndefined<T extends Row>(row: T): T {
+/* Drop undefined values so Postgres column defaults apply. */
+function stripUndefined(row: Row): Row {
   for (const key of Object.keys(row)) {
     if (row[key] === undefined) delete row[key];
   }
   return row;
+}
+
+/** Sort app rows by a field, largest/newest first (Dexie orderBy().reverse()). */
+function sortDesc<T>(items: T[], field: string): T[] {
+  return [...items].sort((a, b) => {
+    const av = (a as unknown as Record<string, unknown>)[field];
+    const bv = (b as unknown as Record<string, unknown>)[field];
+    if (av === bv) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    if (typeof av === 'number' && typeof bv === 'number') return av < bv ? 1 : -1;
+    return String(av) < String(bv) ? 1 : -1;
+  });
 }
 
 function fail(error: { message: string } | null): void {
@@ -65,6 +78,11 @@ export interface TableHandle<T> {
   add(value: T): Promise<void>;
   delete(id: string): Promise<void>;
   count(): Promise<number>;
+  orderBy(field: string): {
+    reverse(): {
+      toArray(): Promise<T[]>;
+    };
+  };
   where(field: string): {
     equals(value: unknown): {
       first(): Promise<T | undefined>;
@@ -163,6 +181,22 @@ class SupabaseTable<T extends { id: string }> implements TableHandle<T> {
           toArray: run,
         };
       },
+    };
+  }
+
+  orderBy(field: string) {
+    const table = this;
+    return {
+      reverse: () => ({
+        toArray: async (): Promise<T[]> => {
+          const { data, error } = await supabase
+            .from(table.table)
+            .select('*')
+            .order(table.column(field), { ascending: false });
+          fail(error);
+          return table.enrichItems((data ?? []).map((row) => table.toApp(row as Row)));
+        },
+      }),
     };
   }
 }
@@ -514,6 +548,15 @@ class ReviewsTable implements TableHandle<StockReview> {
       },
     };
   }
+
+  orderBy(field: string) {
+    const table = this;
+    return {
+      reverse: () => ({
+        toArray: async (): Promise<StockReview[]> => sortDesc(await table.toArray(), field),
+      }),
+    };
+  }
 }
 
 /** Settings is a single row (DB id 1) exposed to the app as id 'app'. */
@@ -597,6 +640,15 @@ class SettingsTable implements TableHandle<SettingsRow> {
           toArray: run,
         };
       },
+    };
+  }
+
+  orderBy(field: string) {
+    const table = this;
+    return {
+      reverse: () => ({
+        toArray: async (): Promise<SettingsRow[]> => sortDesc(await table.toArray(), field),
+      }),
     };
   }
 }
@@ -723,6 +775,7 @@ export class DataService {
       delete: (id: string) => handle.delete(id),
       count: () => handle.count(),
       where: (field: string) => handle.where(field),
+      orderBy: (field: string) => handle.orderBy(field),
       clear: async () => {
         const rows = await handle.toArray();
         for (const row of rows) await handle.delete(row.id);
