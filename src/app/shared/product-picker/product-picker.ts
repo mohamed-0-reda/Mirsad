@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, model, sig
 import { FormsModule } from '@angular/forms';
 import { ProductRow, ProductsService } from '../../core/products.service';
 import { normalizeAr } from '../../core/util';
+import { BarcodeScanner } from '../barcode-scanner/barcode-scanner';
 import { NumPipe } from '../pipes';
 
 /** Searchable product selector. Works with USB barcode scanners (type + Enter). */
 @Component({
   selector: 'app-product-picker',
-  imports: [FormsModule, NumPipe],
+  imports: [FormsModule, NumPipe, BarcodeScanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (selected(); as s) {
@@ -45,6 +46,16 @@ import { NumPipe } from '../pipes';
             [placeholder]="placeholder()"
             autocomplete="off"
           />
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="scanOpen.set(true)"
+            [disabled]="disabled()"
+            aria-label="مسح بالكاميرا"
+            title="مسح بالكاميرا"
+          >
+            <i class="bi bi-upc-scan"></i>
+          </button>
         </div>
         @if (focused()) {
           @if (matches().length) {
@@ -66,6 +77,9 @@ import { NumPipe } from '../pipes';
           }
         }
       </div>
+    }
+    @if (scanOpen()) {
+      <app-barcode-scanner (scanned)="onScanned($event)" (closed)="scanOpen.set(false)" />
     }
   `,
   styles: `
@@ -175,6 +189,7 @@ export class ProductPickerComponent {
 
   protected readonly query = signal('');
   protected readonly focused = signal(false);
+  protected readonly scanOpen = signal(false);
 
   protected readonly matches = computed<ProductRow[]>(() => {
     const q = normalizeAr(this.query());
@@ -208,6 +223,14 @@ export class ProductPickerComponent {
     const exact = matches.find((m) => m.barcode === this.query().trim());
     if (exact) return this.pick(exact);
     if (matches.length === 1) this.pick(matches[0]);
+  }
+
+  /** Camera scan: fill the query and pick the exact barcode match, if any. */
+  protected onScanned(code: string): void {
+    this.scanOpen.set(false);
+    this.query.set(code);
+    this.focused.set(true);
+    this.onEnter();
   }
 
   /** Delayed so a mousedown on a result still fires before the list is hidden. */

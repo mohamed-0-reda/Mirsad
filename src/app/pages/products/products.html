@@ -32,6 +32,11 @@
           aria-label="بحث"
         />
       </div>
+      @if (auth.can('product.add')) {
+        <button type="button" class="btn btn-outline-primary" (click)="scanOpen.set(true)" title="مسح باركود بالكاميرا">
+          <i class="bi bi-upc-scan me-1"></i>مسح بالكاميرا
+        </button>
+      }
       <select class="form-select w-auto" [(ngModel)]="statusFilter" [ngModelOptions]="{ standalone: true }" (ngModelChange)="resetPage()" aria-label="الحالة">
         @for (s of statusOrder; track s) {
           <option [value]="s" [selected]="s === statusFilter()">{{ statusLabels[s] }}</option>
@@ -314,3 +319,8 @@
     </form>
   }
 </app-modal>
+
+<!-- Camera barcode scanner -->
+@if (scanOpen()) {
+  <app-barcode-scanner (scanned)="onScanned($event)" (closed)="scanOpen.set(false)" />
+}

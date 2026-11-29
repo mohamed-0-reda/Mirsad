@@ -24,6 +24,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination';
 import { DayPipe, NumPipe } from '../../shared/pipes';
 import { SeverityBadgeComponent } from '../../shared/severity-badge/severity-badge';
 import { ToastService } from '../../shared/toasts/toast.service';
+import { BarcodeScanner } from '../../shared/barcode-scanner/barcode-scanner';
 
 type StatusFilter = 'all' | 'expired' | 'critical' | 'warning' | 'low' | 'out';
 type SortKey = 'name' | 'expiry' | 'qty' | 'updated';
@@ -59,6 +60,7 @@ function emptyBatch(): BatchInput {
   imports: [
     FormsModule,
     ModalComponent,
+    BarcodeScanner,
     PageHeaderComponent,
     EmptyStateComponent,
     PaginationComponent,
@@ -106,6 +108,7 @@ export class Products {
 
   readonly batchOpen = signal(false);
   readonly batchProduct = signal<ProductRow | null>(null);
+  readonly scanOpen = signal(false);
 
   private readonly exportColumns: ExportColumn<ProductRow>[] = [
     { header: 'المنتج', value: (r) => r.name, width: 34 },
@@ -228,6 +231,21 @@ export class Products {
     if (!code || !this.auth.can('product.add')) return;
     const row = this.products.rows().find((r) => r.barcode && r.barcode === code);
     if (row) this.openBatch(row);
+  }
+
+  /** Camera scan: stock-in for a registered barcode, or prefill the add form. */
+  onScanned(code: string): void {
+    this.scanOpen.set(false);
+    const row = this.products.rows().find((r) => r.barcode && r.barcode === code);
+    if (row) {
+      this.search.set(code);
+      this.page.set(1);
+      this.openBatch(row);
+      return;
+    }
+    this.toast.warning('المنتج غير مسجل — أدخل بياناته وسيُحفظ بهذا الباركود');
+    this.openAdd();
+    this.model.barcode = code;
   }
 
   get hasFilters(): boolean {
