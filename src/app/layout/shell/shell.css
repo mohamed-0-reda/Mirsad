@@ -70,3 +70,5 @@
   .global-search input { font-size: .78rem; }
   .content { padding: .75rem; }
 }
+.alerts-more { padding: .7rem 1rem; border-top: 1px solid #3a4058; font-size: .8rem; color: #aab1c7; text-align: center; }
+.alerts-more a { font-weight: 750; }

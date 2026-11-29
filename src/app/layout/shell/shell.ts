@@ -77,11 +77,15 @@ export class Shell {
     })).filter((section) => section.items.length > 0),
   );
 
-  /** Expired + critical batches: the alerts that need action today. */
+  /** Batches expiring within the warning window (expired + critical + warning): the alerts that need action. */
   readonly urgentAlerts = computed(() =>
-    this.products.batchRows().filter((r) => r.severity === 'expired' || r.severity === 'critical'),
+    this.products
+      .batchRows()
+      .filter((r) => r.severity === 'expired' || r.severity === 'critical' || r.severity === 'warning'),
   );
   readonly urgentCount = computed(() => this.urgentAlerts().length);
+  /** First few alerts for the popover; the rest live on the expiry page. */
+  readonly alertPreview = computed(() => this.urgentAlerts().slice(0, 8));
 
   readonly initials = computed(() =>
     (this.auth.currentUser()?.name ?? '')

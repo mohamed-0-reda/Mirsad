@@ -35,7 +35,7 @@
     </app-empty-state>
   </div>
 } @else {
-  @if (stats().expiredCount > 0 || stats().criticalCount > 0) {
+  @if (stats().expiredCount > 0 || stats().criticalCount > 0 || stats().warningCount > 0) {
     <div class="alert-banner" [class.banner-danger]="stats().expiredCount > 0">
       <div class="banner-icon"><i class="bi bi-bell-fill"></i></div>
       <div class="banner-text">
@@ -49,6 +49,12 @@
           <div>
             <strong>{{ stats().criticalCount }}</strong> دفعة حرجة تنتهي خلال {{ settings.settings().criticalDays }} يوماً
             ({{ stats().criticalUnits | num }} قطعة).
+          </div>
+        }
+        @if (stats().warningCount > 0) {
+          <div>
+            <strong>{{ stats().warningCount }}</strong> دفعة قريبة الانتهاء خلال {{ settings.settings().warningDays }} يوماً
+            ({{ stats().warningUnits | num }} قطعة).
           </div>
         }
       </div>

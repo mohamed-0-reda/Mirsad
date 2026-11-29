@@ -89,10 +89,10 @@
                 }
               </div>
               @if (urgentAlerts().length === 0) {
-                <div class="alerts-empty"><i class="bi bi-check2-circle"></i> لا توجد دفعات حرجة</div>
+                <div class="alerts-empty"><i class="bi bi-check2-circle"></i> لا توجد دفعات قريبة الانتهاء</div>
               } @else {
                 <ul class="alerts-list">
-                  @for (a of urgentAlerts(); track a.batch.id) {
+                  @for (a of alertPreview(); track a.batch.id) {
                     <li>
                       @if (auth.can('expiry.view')) {
                         <a routerLink="/expiry" [queryParams]="{ q: a.product.name }" (click)="alertsOpen.set(false)">
@@ -114,6 +114,14 @@
                     </li>
                   }
                 </ul>
+                @if (urgentCount() > 8) {
+                  <div class="alerts-more">
+                    و {{ urgentCount() - 8 }} تنبيه آخر —
+                    @if (auth.can('expiry.view')) {
+                      <a routerLink="/expiry" (click)="alertsOpen.set(false)">عرض الكل</a>
+                    }
+                  </div>
+                }
               }
             </div>
           }

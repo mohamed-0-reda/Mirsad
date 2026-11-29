@@ -61,6 +61,8 @@ export class Dashboard {
       expiredUnits: unitsOf('expired'),
       criticalCount: batches.filter((b) => b.severity === 'critical').length,
       criticalUnits: unitsOf('critical'),
+      warningCount: batches.filter((b) => b.severity === 'warning').length,
+      warningUnits: unitsOf('warning'),
       lowCount: rows.filter((r) => r.low || r.out).length,
       wasteMonth: sum(monthWaste.map((w) => w.quantity)),
       wasteCost: sum(monthWaste.map((w) => w.quantity * costOf(w.batchId))),
