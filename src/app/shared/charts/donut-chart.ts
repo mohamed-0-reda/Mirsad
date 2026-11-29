@@ -43,6 +43,9 @@ export interface DonutSegment {
           </li>
         }
       </ul>
+      @if (total() === 0) {
+        <p class="donut-empty">لا توجد دفعات مسجلة بعد — أضف منتجاً لتظهر هنا</p>
+      }
     </div>
   `,
   styles: `
@@ -96,6 +99,13 @@ export interface DonutSegment {
     .legend-val {
       font-weight: 800;
       color: #f6ead8;
+    }
+    .donut-empty {
+      flex-basis: 100%;
+      margin: 0.25rem 0 0;
+      font-size: 0.82rem;
+      color: #b8a590;
+      text-align: center;
     }
   `,
 })
