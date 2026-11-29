@@ -1,0 +1,179 @@
+<app-page-header icon="bi-building" title="الموردون" subtitle="سجل الموردين وسياسة المرتجع لكل مورد">
+  @if (auth.can('company.manage')) {
+    <button type="button" class="btn btn-primary" (click)="openAdd()">
+      <i class="bi bi-plus-lg me-1"></i>إضافة مورد
+    </button>
+  }
+</app-page-header>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-4">
+    <app-stat-card label="إجمالي الموردين" [value]="stats().total" icon="bi-building" tone="brand" />
+  </div>
+  <div class="col-6 col-lg-4">
+    <app-stat-card label="تقبل المرتجع" [value]="stats().accepts" icon="bi-arrow-counterclockwise" tone="success" />
+  </div>
+  <div class="col-6 col-lg-4">
+    <app-stat-card label="لا تقبل المرتجع" [value]="stats().refuses" icon="bi-slash-circle" tone="danger" hint="يُمنع لها تسجيل المرتجعات" />
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body pb-0">
+    <div class="filters-bar">
+      <div class="search-box flex-grow-1">
+        <i class="bi bi-search"></i>
+        <input
+          type="search"
+          class="form-control"
+          [(ngModel)]="search"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="اسم المورد أو الهاتف…"
+          aria-label="بحث"
+        />
+      </div>
+      <div class="btn-group">
+        <button type="button" class="chip" [class.active]="policy() === 'all'" (click)="setPolicy('all')">الكل</button>
+        <button type="button" class="chip" [class.active]="policy() === 'accepts'" (click)="setPolicy('accepts')">
+          <i class="bi bi-check-circle"></i> تقبل المرتجع
+        </button>
+        <button type="button" class="chip" [class.active]="policy() === 'refuses'" (click)="setPolicy('refuses')">
+          <i class="bi bi-slash-circle"></i> لا تقبل المرتجع
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-responsive mt-2">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>المورد</th>
+          <th>الهاتف</th>
+          <th>العنوان</th>
+          <th class="text-center">المنتجات</th>
+          <th>سياسة المرتجع</th>
+          <th class="text-end">إجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of filtered(); track c.id) {
+          <tr [class.refuses]="!c.acceptsReturns">
+            <td>
+              <div class="cell-title">{{ c.name }}</div>
+              @if (c.contact) {
+                <div class="cell-sub">مسؤول: {{ c.contact }}</div>
+              }
+            </td>
+            <td><span dir="ltr">{{ c.phone || '—' }}</span></td>
+            <td>{{ c.address || '—' }}</td>
+            <td class="text-center">{{ productCount().get(c.id) ?? 0 }}</td>
+            <td>
+              @if (c.acceptsReturns) {
+                <span class="policy-badge accepts"><i class="bi bi-check-circle"></i> تقبل المرتجع</span>
+              } @else {
+                <span class="policy-badge refuses"><i class="bi bi-slash-circle"></i> لا تقبل المرتجع</span>
+              }
+              @if (c.notes) {
+                <div class="cell-sub mt-1">{{ c.notes }}</div>
+              }
+            </td>
+            <td>
+              @if (auth.can('company.manage')) {
+                <div class="d-flex justify-content-end gap-1">
+                  <button type="button" class="btn btn-light btn-icon-sm" title="تعديل" (click)="openEdit(c)">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button type="button" class="btn btn-light btn-icon-sm text-danger" title="حذف" (click)="remove(c)">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">
+              <app-empty-state icon="bi-building" [title]="search() ? 'لا يوجد موردون مطابقون' : 'لا يوجد موردون بعد'">
+                @if (!search() && auth.can('company.manage')) {
+                  <button type="button" class="btn btn-sm btn-primary" (click)="openAdd()">
+                    <i class="bi bi-plus-lg me-1"></i>إضافة أول مورد
+                  </button>
+                }
+              </app-empty-state>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<app-modal
+  [open]="formOpen()"
+  [title]="editingId() ? 'تعديل شركة' : 'إضافة مورد'"
+  icon="bi-building"
+  [busy]="saving()"
+  (closed)="close()"
+>
+  <form (ngSubmit)="save(f)" #f="ngForm" novalidate>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">اسم المورد *</label>
+        <input class="form-control" name="name" [(ngModel)]="model.name" required autofocus />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">الهاتف</label>
+        <input class="form-control" name="phone" [(ngModel)]="model.phone" dir="ltr" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">الشخص المسؤول</label>
+        <input class="form-control" name="contact" [(ngModel)]="model.contact" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">العنوان</label>
+        <input class="form-control" name="address" [(ngModel)]="model.address" />
+      </div>
+    </div>
+
+    <div class="policy-box mt-3">
+      <label class="form-label">سياسة المرتجع</label>
+      <div class="form-check form-switch">
+        <input
+          class="form-check-input"
+          type="checkbox"
+          role="switch"
+          id="acceptsReturns"
+          name="acceptsReturns"
+          [(ngModel)]="model.acceptsReturns"
+        />
+        <label class="form-check-label" for="acceptsReturns">هذا المورد يقبل المرتجع</label>
+      </div>
+      @if (model.acceptsReturns) {
+        <div class="form-text">يمكن تسجيل مرتجعات لأصناف هذا المورد.</div>
+      } @else {
+        <div class="form-text text-danger"><i class="bi bi-info-circle me-1"></i>سيتم منع تسجيل أي مرتجع لأصناف هذا المورد.</div>
+      }
+      <textarea
+        class="form-control mt-2"
+        name="notes"
+        [(ngModel)]="model.notes"
+        rows="2"
+        placeholder="ملاحظات السياسة، مثال: المرتجع خلال 15 يوماً من تاريخ الاستلام فقط"
+      ></textarea>
+    </div>
+
+    @if (f.submitted && f.invalid) {
+      <div class="alert alert-danger py-2 mt-3 mb-0">يرجى كتابة اسم المورد</div>
+    }
+    <div class="d-flex justify-content-end gap-2 mt-4">
+      <button type="button" class="btn btn-light" (click)="close()" [disabled]="saving()">إلغاء</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-2"></span>
+        }
+        {{ editingId() ? 'حفظ التعديلات' : 'إضافة المورد' }}
+      </button>
+    </div>
+  </form>
+</app-modal>

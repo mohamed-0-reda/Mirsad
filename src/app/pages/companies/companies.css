@@ -1,0 +1,37 @@
+.search-box {
+  position: relative;
+  min-width: 220px;
+}
+
+.search-box i {
+  position: absolute;
+  inset-inline-start: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+}
+
+.search-box input {
+  padding-inline-start: 2.4rem;
+}
+
+.policy-box {
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  padding: 1rem 1.1rem;
+  background: #f8fafc;
+}
+
+tr.refuses td {
+  background: #fff8f8;
+}
+
+tr.refuses:hover td {
+  background: #fdeeee;
+}
+
+.policy-box { background: #222638 !important; border-color: #3c435c !important; color: #e8eaf2; }
+.policy-box .form-label,.policy-box .form-check-label { color: #d8dbea; }
+.policy-box .form-text { color: #a5abc0 !important; }
+tr.refuses td { background: #30232b !important; color: #f2e8ec !important; }
+tr.refuses:hover td { background: #3a2933 !important; }

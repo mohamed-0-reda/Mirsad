@@ -1,0 +1,113 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
+import { Permission } from '../../core/models';
+import { ProductsService } from '../../core/products.service';
+import { SettingsService } from '../../core/settings.service';
+import { DayPipe } from '../../shared/pipes';
+
+interface NavItem {
+  label: string;
+  icon: string;
+  link: string;
+  perm?: Permission;
+  exact?: boolean;
+}
+
+interface NavSection {
+  heading?: string;
+  items: NavItem[];
+}
+
+const NAV: NavSection[] = [
+  {
+    items: [{ label: 'لوحة التحكم', icon: 'bi-grid-1x2-fill', link: '/', exact: true }],
+  },
+  {
+    heading: 'المخزون',
+    items: [
+      { label: 'المنتجات', icon: 'bi-box-seam', link: '/products' },
+      { label: 'متابعة الصلاحية', icon: 'bi-hourglass-split', link: '/expiry', perm: 'expiry.view' },
+      { label: 'مراجعة الكميات', icon: 'bi-clipboard2-check', link: '/stock-review', perm: 'review.record' },
+    ],
+  },
+  {
+    heading: 'الموردون والحركات',
+    items: [
+      { label: 'الموردين', icon: 'bi-building', link: '/companies' },
+      { label: 'المرتجعات', icon: 'bi-arrow-return-left', link: '/returns', perm: 'returns.record' },
+      { label: 'الهالك', icon: 'bi-trash3', link: '/waste', perm: 'waste.record' },
+    ],
+  },
+  {
+    heading: 'التقارير والإدارة',
+    items: [
+      { label: 'التقارير', icon: 'bi-file-earmark-bar-graph', link: '/reports', perm: 'reports.view' },
+      { label: 'الموظفون', icon: 'bi-people', link: '/employees', perm: 'employees.manage' },
+      { label: 'النسخ الاحتياطي', icon: 'bi-cloud-arrow-up-fill', link: '/backup', perm: 'backup.manage' },
+      { label: 'الإعدادات', icon: 'bi-gear', link: '/settings', perm: 'settings.manage' },
+    ],
+  },
+];
+
+@Component({
+  selector: 'app-shell',
+  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, DayPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:click)': 'onDocumentClick()' },
+  templateUrl: './shell.html',
+  styleUrl: './shell.css',
+})
+export class Shell {
+  private readonly router = inject(Router);
+  readonly auth = inject(AuthService);
+  readonly settings = inject(SettingsService);
+  private readonly products = inject(ProductsService);
+
+  readonly menuOpen = signal(false);
+  readonly alertsOpen = signal(false);
+  globalQuery = '';
+
+  /** Only the entries the current user is allowed to open. */
+  readonly sections = computed<NavSection[]>(() =>
+    NAV.map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !item.perm || this.auth.can(item.perm)),
+    })).filter((section) => section.items.length > 0),
+  );
+
+  /** Expired + critical batches: the alerts that need action today. */
+  readonly urgentAlerts = computed(() =>
+    this.products.batchRows().filter((r) => r.severity === 'expired' || r.severity === 'critical'),
+  );
+  readonly urgentCount = computed(() => this.urgentAlerts().length);
+
+  readonly initials = computed(() =>
+    (this.auth.currentUser()?.name ?? '')
+      .split(/\s+/)
+      .map((word) => word.charAt(0))
+      .slice(0, 2)
+      .join(''),
+  );
+
+  readonly roleLabel = computed(() => (this.auth.isAdmin() ? 'مدير النظام' : 'موظف'));
+
+  closeMenu(): void {
+    this.menuOpen.set(false);
+  }
+
+  search(): void {
+    const q = this.globalQuery.trim();
+    this.router.navigate(['/products'], { queryParams: q ? { q } : {} });
+  }
+
+  logout(): void {
+    this.auth.logout();
+    this.router.navigate(['/login']);
+  }
+
+  onDocumentClick(): void {
+    this.alertsOpen.set(false);
+  }
+}

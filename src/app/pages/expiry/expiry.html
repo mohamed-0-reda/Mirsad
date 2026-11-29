@@ -1,0 +1,149 @@
+<app-page-header
+  icon="bi-hourglass-split"
+  title="متابعة الصلاحية"
+  [subtitle]="'كل دفعة على الرف حسب الأيام المتبقية — حرج خلال ' + settings.settings().criticalDays + ' يوم أو أقل، قريب خلال ' + settings.settings().warningDays + ' يوم أو أقل'"
+>
+  @if (auth.can('reports.view')) {
+    <div class="btn-group">
+      <button type="button" class="btn btn-outline-secondary" (click)="exportList('excel')" [disabled]="!filtered().length">
+        <i class="bi bi-file-earmark-excel me-1"></i>Excel
+      </button>
+      <button type="button" class="btn btn-outline-secondary" (click)="exportList('csv')" [disabled]="!filtered().length">
+        <i class="bi bi-filetype-csv me-1"></i>CSV
+      </button>
+    </div>
+  }
+</app-page-header>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="منتهي الصلاحية" [value]="counts().expired" icon="bi-x-octagon" tone="danger" hint="يفضل فصلها فوراً" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card [label]="'حرج خلال ' + settings.settings().criticalDays + ' يوم'" [value]="counts().critical" icon="bi-exclamation-octagon" tone="warning" hint="يتصرف فيها بسرعة" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card [label]="'قريب خلال ' + settings.settings().warningDays + ' يوم'" [value]="counts().warning" icon="bi-exclamation-triangle" tone="muted" hint="راقبها" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="سليم" [value]="counts().ok" icon="bi-check-circle" tone="success" hint="صلاحية جيدة" />
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body pb-0">
+    <div class="filters-bar">
+      <div class="search-box flex-grow-1">
+        <i class="bi bi-search"></i>
+        <input
+          type="search"
+          class="form-control"
+          [(ngModel)]="search"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="resetPage()"
+          placeholder="اسم المنتج / الباركود / رقم الدفعة…"
+          aria-label="بحث"
+        />
+      </div>
+      <select class="form-select w-auto" [(ngModel)]="severity" [ngModelOptions]="{ standalone: true }" (ngModelChange)="resetPage()" aria-label="الحالة">
+        @for (s of severityFilters; track s) {
+          <option [value]="s">{{ s === 'all' ? 'كل الحالات' : severityLabels[s] }}</option>
+        }
+      </select>
+      <select class="form-select w-auto" [(ngModel)]="windowDays" [ngModelOptions]="{ standalone: true }" (ngModelChange)="resetPage()" aria-label="الفترة">
+        @for (w of windows; track w.value) {
+          <option [value]="w.value">{{ w.label }}</option>
+        }
+      </select>
+      <select class="form-select w-auto" [(ngModel)]="companyId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="resetPage()" aria-label="المورد">
+        <option value="">كل الموردين</option>
+        @for (c of companies.companies(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+      <select class="form-select w-auto" [(ngModel)]="sort" [ngModelOptions]="{ standalone: true }" aria-label="الترتيب">
+        <option value="days">الأيام المتبقية</option>
+        <option value="qty">الكمية</option>
+        <option value="name">الاسم</option>
+      </select>
+      @if (hasFilters) {
+        <button type="button" class="btn btn-light" (click)="clearFilters()">
+          <i class="bi bi-x-circle me-1"></i>مسح الفلاتر
+        </button>
+      }
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      @for (s of severityFilters; track s) {
+        <button type="button" class="chip" [class.active]="severity() === s" (click)="setSeverity(s)">
+          {{ s === 'all' ? 'الكل' : severityLabels[s] }}
+          <span class="count">{{ counts()[s] }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="table-responsive mt-2">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>المنتج</th>
+          <th>الدفعة</th>
+          <th class="text-center">الكمية</th>
+          <th>تاريخ الانتهاء</th>
+          <th>المتبقي</th>
+          <th>الحالة</th>
+          <th class="text-end">إجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of paged(); track r.batch.id) {
+          <tr [class]="'row-' + r.severity">
+            <td>
+              <div class="cell-title">{{ r.product.name }}</div>
+              <div class="cell-sub">{{ r.companyName }}</div>
+            </td>
+            <td><span class="barcode">{{ r.batch.lot }}</span></td>
+            <td class="text-center">{{ r.batch.quantity | num }}<span class="cell-sub d-block">{{ r.product.unit }}</span></td>
+            <td>{{ r.batch.expiry | day }}</td>
+            <td>
+              <span class="days-left" [class]="'text-' + r.severity">{{ r.days }}</span>
+              <div class="cell-sub">يوم</div>
+            </td>
+            <td><app-severity-badge [days]="r.days" /></td>
+            <td>
+              <div class="d-flex justify-content-end gap-1">
+                @if (auth.can('waste.record')) {
+                  <button type="button" class="btn btn-light btn-icon-sm text-danger" title="تسجيل هالك" (click)="toWaste(r)">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                }
+                @if (auth.can('returns.record')) {
+                  <button type="button" class="btn btn-light btn-icon-sm" title="تسجيل مرتجع" (click)="toReturn(r)">
+                    <i class="bi bi-arrow-return-left"></i>
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7">
+              <app-empty-state icon="bi-hourglass-split" [title]="hasFilters ? 'لا توجد دفعات مطابقة' : 'لا توجد دفعات على الرف'">
+                @if (hasFilters) {
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="clearFilters()">مسح الفلاتر</button>
+                }
+              </app-empty-state>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (filtered().length) {
+    <div class="card-footer bg-white border-0 py-3">
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [total]="filtered().length" (pageChange)="setPage($event)" />
+    </div>
+  }
+</div>

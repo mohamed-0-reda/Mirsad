@@ -1,0 +1,277 @@
+<app-page-header
+  icon="bi-grid-1x2-fill"
+  title="لوحة التحكم"
+  [subtitle]="'أهلاً ' + (auth.currentUser()?.name ?? '') + ' — هذه حالة المخزون والصلاحية الآن'"
+>
+  @if (auth.can('expiry.view')) {
+    <a class="btn btn-outline-primary" routerLink="/expiry">
+      <i class="bi bi-hourglass-split me-1"></i>متابعة الصلاحية
+    </a>
+  }
+  @if (auth.can('product.add')) {
+    <button type="button" class="btn btn-primary" routerLink="/products" [queryParams]="{ new: 1 }">
+      <i class="bi bi-plus-lg me-1"></i>إضافة منتج
+    </button>
+  }
+</app-page-header>
+
+@if (isEmpty()) {
+  <div class="card">
+    <app-empty-state
+      icon="bi-capsule"
+      title="ابدأ بإضافة منتجاتك"
+      message="أضف أول منتج مع تاريخ صلاحيته، أو حمّل بيانات تجريبية لتجربة كل خصائص النظام"
+    >
+      @if (auth.can('product.add')) {
+        <button type="button" class="btn btn-primary" routerLink="/products" [queryParams]="{ new: 1 }">
+          <i class="bi bi-plus-lg me-1"></i>إضافة منتج
+        </button>
+      }
+      @if (auth.can('backup.manage')) {
+        <a class="btn btn-outline-primary" routerLink="/backup">
+          <i class="bi bi-database-fill-gear me-1"></i>تحميل بيانات تجريبية
+        </a>
+      }
+    </app-empty-state>
+  </div>
+} @else {
+  @if (stats().expiredCount > 0 || stats().criticalCount > 0) {
+    <div class="alert-banner" [class.banner-danger]="stats().expiredCount > 0">
+      <div class="banner-icon"><i class="bi bi-bell-fill"></i></div>
+      <div class="banner-text">
+        @if (stats().expiredCount > 0) {
+          <div>
+            <strong>{{ stats().expiredCount }}</strong> دفعة منتهية الصلاحية بمجموع {{ stats().expiredUnits | num }} قطعة —
+            يجب فصلها عن الرف وتسجيلها في الهالك.
+          </div>
+        }
+        @if (stats().criticalCount > 0) {
+          <div>
+            <strong>{{ stats().criticalCount }}</strong> دفعة حرجة تنتهي خلال {{ settings.settings().criticalDays }} يوماً
+            ({{ stats().criticalUnits | num }} قطعة).
+          </div>
+        }
+      </div>
+      @if (auth.can('expiry.view')) {
+        <a class="btn btn-sm btn-light flex-shrink-0" routerLink="/expiry">مراجعة الصلاحية</a>
+      }
+    </div>
+  }
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+      <app-stat-card label="المنتجات" [value]="stats().products" icon="bi-box-seam" tone="brand" hint="إجمالي الأصناف" link="/products" />
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <app-stat-card label="قطع في المخزون" [value]="stats().units | num" icon="bi-layers" tone="info" hint="إجمالي الكميات" />
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <app-stat-card
+        label="منتهية الصلاحية"
+        [value]="stats().expiredCount"
+        icon="bi-x-octagon"
+        tone="danger"
+        [hint]="(stats().expiredUnits | num) + ' قطعة'"
+        link="/expiry"
+      />
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <app-stat-card
+        [label]="'حرجة خلال ' + settings.settings().criticalDays + ' يوم'"
+        [value]="stats().criticalCount"
+        icon="bi-exclamation-octagon"
+        tone="warning"
+        [hint]="(stats().criticalUnits | num) + ' قطعة'"
+        link="/expiry"
+      />
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <app-stat-card
+        label="نقص مخزون"
+        [value]="stats().lowCount"
+        icon="bi-exclamation-diamond"
+        tone="muted"
+        hint="عند أو تحت الحد الأدنى"
+        link="/products?status=low"
+      />
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <app-stat-card
+        label="هالك هذا الشهر"
+        [value]="stats().wasteMonth | num"
+        icon="bi-trash3"
+        tone="danger"
+        [hint]="(stats().wasteCost | num:2) + ' ' + currency()"
+        link="/waste"
+      />
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header">توزيع القطع حسب حالة الصلاحية</div>
+        <div class="card-body">
+          <app-donut-chart [segments]="severitySegments()" caption="قطعة" />
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card h-100">
+        <div class="card-header">القطع التي ستنتهي صلاحيتها شهرياً</div>
+        <div class="card-body">
+          <app-bar-chart [data]="expiryByMonth()" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-xl-7">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-hourglass-split me-2 text-primary"></i>أقرب انتهاء صلاحية</span>
+          @if (auth.can('expiry.view')) {
+            <a routerLink="/expiry" class="small fw-bold">عرض الكل</a>
+          }
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>المنتج</th>
+                <th>الدفعة</th>
+                <th class="text-center">الكمية</th>
+                <th>تاريخ الانتهاء</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of nearestExpiry(); track r.batch.id) {
+                <tr>
+                  <td>
+                    <div class="cell-title">{{ r.product.name }}</div>
+                    <div class="cell-sub">{{ r.companyName }}</div>
+                  </td>
+                  <td><span class="barcode">{{ r.batch.lot }}</span></td>
+                  <td class="text-center">{{ r.batch.quantity | num }}</td>
+                  <td>{{ r.batch.expiry | day }}</td>
+                  <td><app-severity-badge [days]="r.days" /></td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">لا توجد دفعات قريبة الانتهاء</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-5">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-exclamation-diamond me-2 text-warning"></i>نقص المخزون</span>
+          <a routerLink="/products" [queryParams]="{ status: 'low' }" class="small fw-bold">عرض الكل</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>المنتج</th>
+                <th class="text-center">المتاح</th>
+                <th class="text-center">الحد الأدنى</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of lowStock(); track r.id) {
+                <tr>
+                  <td>
+                    <div class="cell-title">{{ r.name }}</div>
+                    <div class="cell-sub">{{ r.unit }}</div>
+                  </td>
+                  <td class="text-center fw-bold">{{ r.qty | num }}</td>
+                  <td class="text-center">{{ r.minQuantity | num }}</td>
+                  <td>
+                    @if (r.out) {
+                      <span class="sev sev-expired">نافد</span>
+                    } @else {
+                      <span class="sev sev-warning">تحت الحد</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-4">كل المنتجات فوق الحد الأدنى</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-xl-7">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-activity me-2 text-primary"></i>آخر الحركات</div>
+        <ul class="list-group list-group-flush activity-list">
+          @for (a of recentActivity(); track a.id) {
+            <li class="list-group-item d-flex justify-content-between align-items-start gap-3">
+              <div class="min-w-0">
+                <div class="fw-bold">{{ a.action }}</div>
+                <div class="cell-sub text-truncate">{{ a.details }}</div>
+              </div>
+              <div class="text-end small text-muted flex-shrink-0">
+                <div>{{ a.userName }}</div>
+                <div>{{ a.time | when }}</div>
+              </div>
+            </li>
+          } @empty {
+            <li class="list-group-item text-center text-muted py-4">لا توجد حركات بعد</li>
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-xl-5">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-arrow-return-left me-2 text-primary"></i>المرتجعات المعلقة</span>
+          @if (auth.can('returns.record')) {
+            <a routerLink="/returns" class="small fw-bold">إدارة المرتجعات</a>
+          }
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>المنتج</th>
+                <th class="text-center">الكمية</th>
+                <th>المورد</th>
+                <th>التاريخ</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of pendingReturns(); track r.id) {
+                <tr>
+                  <td class="cell-title">{{ r.productName }}</td>
+                  <td class="text-center">{{ r.quantity | num }}</td>
+                  <td>{{ companyName(r.companyId) }}</td>
+                  <td>{{ r.date | day }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-4">لا توجد مرتجعات معلقة</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+}

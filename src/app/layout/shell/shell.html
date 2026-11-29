@@ -1,0 +1,130 @@
+<div class="shell" [class.menu-open]="menuOpen()">
+  <div class="backdrop" (click)="closeMenu()"></div>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon"><i class="bi bi-shop-window"></i></div>
+      <div class="brand-text">
+        <strong>{{ settings.settings().pharmacyName }}</strong>
+        <small>Mirsad · إدارة الماركت والمخزون</small>
+      </div>
+    </div>
+
+    <nav class="nav">
+      @for (section of sections(); track section.heading ?? 'home') {
+        @if (section.heading) {
+          <div class="nav-heading">{{ section.heading }}</div>
+        }
+        @for (item of section.items; track item.link) {
+          <a
+            class="nav-link"
+            [routerLink]="item.link"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            (click)="closeMenu()"
+          >
+            <i class="bi" [class]="item.icon"></i>
+            <span class="nav-label">{{ item.label }}</span>
+            @if (item.link === '/expiry' && urgentCount() > 0) {
+              <span class="nav-badge">{{ urgentCount() > 99 ? '99+' : urgentCount() }}</span>
+            }
+          </a>
+        }
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="avatar">{{ initials() }}</div>
+        <div class="user-meta">
+          <div class="user-name">{{ auth.currentUser()?.name }}</div>
+          <div class="user-role">{{ roleLabel() }}</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-logout" (click)="logout()">
+        <i class="bi bi-box-arrow-right"></i> تسجيل الخروج
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn btn-icon menu-toggle" (click)="menuOpen.set(true)" aria-label="القائمة">
+        <i class="bi bi-list"></i>
+      </button>
+
+      <div class="global-search">
+        <i class="bi bi-search"></i>
+        <input
+          type="search"
+          [(ngModel)]="globalQuery"
+          [ngModelOptions]="{ standalone: true }"
+          (keyup.enter)="search()"
+          placeholder="ابحث باسم الصنف أو الباركود…"
+          aria-label="بحث عن منتج"
+        />
+      </div>
+
+      <div class="topbar-actions">
+        <div class="alerts" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="btn btn-icon"
+            [class.has-alerts]="urgentCount() > 0"
+            (click)="alertsOpen.set(!alertsOpen())"
+            aria-label="التنبيهات"
+          >
+            <i class="bi bi-bell"></i>
+            @if (urgentCount() > 0) {
+              <span class="alert-dot">{{ urgentCount() > 99 ? '99+' : urgentCount() }}</span>
+            }
+          </button>
+
+          @if (alertsOpen()) {
+            <div class="alerts-pop">
+              <div class="alerts-head">
+                <strong>تنبيهات الصلاحية</strong>
+                @if (auth.can('expiry.view')) {
+                  <a routerLink="/expiry" (click)="alertsOpen.set(false)">عرض الكل</a>
+                }
+              </div>
+              @if (urgentAlerts().length === 0) {
+                <div class="alerts-empty"><i class="bi bi-check2-circle"></i> لا توجد دفعات حرجة</div>
+              } @else {
+                <ul class="alerts-list">
+                  @for (a of urgentAlerts(); track a.batch.id) {
+                    <li>
+                      @if (auth.can('expiry.view')) {
+                        <a routerLink="/expiry" [queryParams]="{ q: a.product.name }" (click)="alertsOpen.set(false)">
+                          <span [class]="'sev sev-' + a.severity">{{ a.days }}</span>
+                          <div class="alert-item-body">
+                            <div class="alert-item-title">{{ a.product.name }}</div>
+                            <div class="alert-item-meta">{{ a.batch.quantity }} {{ a.product.unit }} · تنتهي {{ a.batch.expiry | day }}</div>
+                          </div>
+                        </a>
+                      } @else {
+                        <div class="alert-item-static">
+                          <span [class]="'sev sev-' + a.severity">{{ a.days }}</span>
+                          <div class="alert-item-body">
+                            <div class="alert-item-title">{{ a.product.name }}</div>
+                            <div class="alert-item-meta">{{ a.batch.quantity }} {{ a.product.unit }} · تنتهي {{ a.batch.expiry | day }}</div>
+                          </div>
+                        </div>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="avatar topbar-avatar">{{ initials() }}</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

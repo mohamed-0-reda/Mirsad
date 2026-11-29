@@ -1,0 +1,315 @@
+<app-page-header icon="bi-box-seam" title="المنتجات" [subtitle]="products.products().length + ' منتج مسجل'">
+  @if (auth.can('reports.view')) {
+    <div class="btn-group">
+      <button type="button" class="btn btn-outline-secondary" (click)="exportList('excel')" [disabled]="!filtered().length">
+        <i class="bi bi-file-earmark-excel me-1"></i>Excel
+      </button>
+      <button type="button" class="btn btn-outline-secondary" (click)="exportList('csv')" [disabled]="!filtered().length">
+        <i class="bi bi-filetype-csv me-1"></i>CSV
+      </button>
+    </div>
+  }
+  @if (auth.can('product.add')) {
+    <button type="button" class="btn btn-primary" (click)="openAdd()">
+      <i class="bi bi-plus-lg me-1"></i>إضافة منتج
+    </button>
+  }
+</app-page-header>
+
+<div class="card">
+  <div class="card-body pb-0">
+    <div class="filters-bar">
+      <div class="search-box flex-grow-1">
+        <i class="bi bi-search"></i>
+        <input
+          type="search"
+          class="form-control"
+          [(ngModel)]="search"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="resetPage()"
+          placeholder="اسم المنتج / الباركود / التصنيف…"
+          aria-label="بحث"
+        />
+      </div>
+      <select class="form-select w-auto" [(ngModel)]="statusFilter" [ngModelOptions]="{ standalone: true }" (ngModelChange)="resetPage()" aria-label="الحالة">
+        @for (s of statusOrder; track s) {
+          <option [value]="s" [selected]="s === statusFilter()">{{ statusLabels[s] }}</option>
+        }
+      </select>
+      <select class="form-select w-auto" [(ngModel)]="category" [ngModelOptions]="{ standalone: true }" (ngModelChange)="resetPage()" aria-label="التصنيف">
+        <option value="">كل التصنيفات</option>
+        @for (c of categories; track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+      <select class="form-select w-auto" [(ngModel)]="companyId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="resetPage()" aria-label="المورد">
+        <option value="">كل الموردين</option>
+        @for (c of companies.companies(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+      <select class="form-select w-auto" [(ngModel)]="sort" [ngModelOptions]="{ standalone: true }" aria-label="الترتيب">
+        <option value="name">الاسم</option>
+        <option value="expiry">أقرب صلاحية</option>
+        <option value="qty">الكمية</option>
+        <option value="updated">آخر تحديث</option>
+      </select>
+      @if (hasFilters) {
+        <button type="button" class="btn btn-light" (click)="clearFilters()">
+          <i class="bi bi-x-circle me-1"></i>مسح الفلاتر
+        </button>
+      }
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      @for (s of statusOrder; track s) {
+        <button type="button" class="chip" [class.active]="statusFilter() === s" (click)="setStatus(s)">
+          {{ statusLabels[s] }}
+          <span class="count">{{ counts()[s] }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="table-responsive mt-2">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>المنتج</th>
+          <th>المورد</th>
+          <th class="text-center">الكمية</th>
+          <th>أقرب صلاحية</th>
+          <th>الحالة</th>
+          <th class="text-end">إجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of paged(); track r.id) {
+          <tr>
+            <td>
+              <div class="cell-title">{{ r.name }}</div>
+              <div class="cell-sub">
+                <span class="barcode">{{ r.barcode || 'بدون باركود' }}</span> · {{ r.category }}
+              </div>
+            </td>
+            <td>{{ companies.nameOf(r.companyId) }}</td>
+            <td class="text-center">
+              <span class="fw-bold" [class.text-danger]="r.out" [class.text-warning]="r.low">
+                {{ r.qty | num }}
+              </span>
+              <span class="cell-sub d-block">{{ r.unit }}</span>
+              @if (r.low) {
+                <span class="cell-sub d-block">الحد الأدنى {{ r.minQuantity | num }}</span>
+              }
+            </td>
+            <td>
+              @if (r.nearest; as n) {
+                {{ n.expiry | day }}
+                <div class="cell-sub">دفعة <span class="barcode">{{ n.lot }}</span></div>
+              } @else {
+                <span class="text-muted">لا توجد كمية</span>
+              }
+            </td>
+            <td>
+              @if (r.severity === 'none') {
+                <span class="sev sev-none">نافد</span>
+              } @else {
+                <app-severity-badge [days]="r.days ?? 0" />
+              }
+            </td>
+            <td>
+              <div class="d-flex justify-content-end gap-1">
+                @if (auth.can('product.add')) {
+                  <button type="button" class="btn btn-light btn-icon-sm" title="إضافة دفعة" (click)="openBatch(r)">
+                    <i class="bi bi-plus-circle"></i>
+                  </button>
+                }
+                @if (auth.can('product.edit')) {
+                  <button type="button" class="btn btn-light btn-icon-sm" title="تعديل" (click)="openEdit(r)">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                }
+                @if (auth.can('product.delete')) {
+                  <button type="button" class="btn btn-light btn-icon-sm text-danger" title="حذف" (click)="remove(r)">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">
+              <app-empty-state icon="bi-box-seam" [title]="search() || hasFilters ? 'لا توجد منتجات مطابقة' : 'لا توجد منتجات بعد'">
+                @if (hasFilters) {
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="clearFilters()">مسح الفلاتر</button>
+                } @else if (auth.can('product.add')) {
+                  <button type="button" class="btn btn-sm btn-primary" (click)="openAdd()">
+                    <i class="bi bi-plus-lg me-1"></i>إضافة أول منتج
+                  </button>
+                }
+              </app-empty-state>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (filtered().length) {
+    <div class="card-footer bg-white border-0 py-3">
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [total]="filtered().length" (pageChange)="setPage($event)" />
+    </div>
+  }
+</div>
+
+<!-- Add / edit product -->
+<app-modal
+  [open]="formOpen()"
+  [title]="editing() ? 'تعديل منتج' : 'إضافة منتج'"
+  icon="bi-box-seam"
+  size="lg"
+  [busy]="saving()"
+  (closed)="closeForm()"
+>
+  <form (ngSubmit)="save(f)" #f="ngForm" novalidate>
+    <div class="row g-3">
+      <div class="col-md-7">
+        <label class="form-label">اسم المنتج *</label>
+        <input class="form-control" name="name" [(ngModel)]="model.name" required autofocus />
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">الباركود</label>
+        <input class="form-control" name="barcode" [(ngModel)]="model.barcode" dir="ltr" placeholder="اختياري" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">التصنيف *</label>
+        <input class="form-control" name="category" list="category-list" [(ngModel)]="model.category" required />
+        <datalist id="category-list">
+          @for (c of categories; track c) {
+            <option [value]="c"></option>
+          }
+        </datalist>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">المورد *</label>
+        <select class="form-select" name="companyId" [(ngModel)]="model.companyId" required>
+          <option value="" disabled>اختر المورد</option>
+          @for (c of companies.companies(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+        @if (!companies.companies().length) {
+          <div class="form-text text-danger">لا يوجد موردون بعد — أضف مورداً من صفحة الموردين أولاً.</div>
+        }
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">الوحدة *</label>
+        <input class="form-control" name="unit" list="unit-list" [(ngModel)]="model.unit" required />
+        <datalist id="unit-list">
+          @for (u of units; track u) {
+            <option [value]="u"></option>
+          }
+        </datalist>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">الحد الأدنى للتنبيه</label>
+        <input type="number" class="form-control" name="minQuantity" [(ngModel)]="model.minQuantity" min="0" />
+      </div>
+      <div class="col-12">
+        <label class="form-label">ملاحظات</label>
+        <input class="form-control" name="notes" [(ngModel)]="model.notes" />
+      </div>
+    </div>
+
+    @if (!editing()) {
+      <div class="batch-section mt-4">
+        <h6 class="section-title"><i class="bi bi-layers me-1"></i>الدفعة الأولى</h6>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">رقم التشغيلة (Lot)</label>
+            <input class="form-control" name="lot" [(ngModel)]="batch.lot" dir="ltr" placeholder="اختياري" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">تاريخ الانتهاء *</label>
+            <input type="date" class="form-control" name="expiry" [(ngModel)]="batch.expiry" required />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">تاريخ الاستلام</label>
+            <input type="date" class="form-control" name="receivedDate" [(ngModel)]="batch.receivedDate" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">الكمية *</label>
+            <input type="number" class="form-control" name="quantity" [(ngModel)]="batch.quantity" required min="1" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">سعر التكلفة</label>
+            <input type="number" class="form-control" name="costPrice" [(ngModel)]="batch.costPrice" min="0" step="0.01" />
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (f.submitted && f.invalid) {
+      <div class="alert alert-danger py-2 mt-3 mb-0">يرجى تعبئة الحقول المطلوبة بشكل صحيح</div>
+    }
+    <div class="d-flex justify-content-end gap-2 mt-4">
+      <button type="button" class="btn btn-light" (click)="closeForm()" [disabled]="saving()">إلغاء</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-2"></span>
+        }
+        {{ editing() ? 'حفظ التعديلات' : 'إضافة المنتج' }}
+      </button>
+    </div>
+  </form>
+</app-modal>
+
+<!-- Add batch -->
+<app-modal [open]="batchOpen()" title="إضافة دفعة جديدة" icon="bi-layers" [busy]="saving()" (closed)="closeBatch()">
+  @if (batchProduct(); as p) {
+    <div class="picked mb-3">
+      <div class="picked-icon"><i class="bi bi-capsule"></i></div>
+      <div>
+        <div class="cell-title">{{ p.name }}</div>
+        <div class="cell-sub">المتاح حالياً {{ p.qty | num }} {{ p.unit }}</div>
+      </div>
+    </div>
+    <form (ngSubmit)="saveBatch(f)" #f="ngForm" novalidate>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">رقم التشغيلة (Lot)</label>
+          <input class="form-control" name="lot" [(ngModel)]="batch.lot" dir="ltr" placeholder="اختياري" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">تاريخ الانتهاء *</label>
+          <input type="date" class="form-control" name="expiry" [(ngModel)]="batch.expiry" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">تاريخ الاستلام</label>
+          <input type="date" class="form-control" name="receivedDate" [(ngModel)]="batch.receivedDate" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">الكمية *</label>
+          <input type="number" class="form-control" name="quantity" [(ngModel)]="batch.quantity" required min="1" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">سعر التكلفة</label>
+          <input type="number" class="form-control" name="costPrice" [(ngModel)]="batch.costPrice" min="0" step="0.01" />
+        </div>
+      </div>
+      @if (f.submitted && f.invalid) {
+        <div class="alert alert-danger py-2 mt-3 mb-0">يرجى تعبئة الحقول المطلوبة بشكل صحيح</div>
+      }
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <button type="button" class="btn btn-light" (click)="closeBatch()" [disabled]="saving()">إلغاء</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+          }
+          إضافة الدفعة
+        </button>
+      </div>
+    </form>
+  }
+</app-modal>
