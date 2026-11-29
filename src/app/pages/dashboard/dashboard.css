@@ -46,6 +46,19 @@
   text-decoration: none;
 }
 
+.section-title {
+  display: flex;
+  align-items: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #f6ead8;
+  margin: 0 0 0.9rem;
+}
+
+.section-title i {
+  color: #c49a55;
+}
+
 .activity-list .list-group-item {
   border-color: var(--border);
   padding: 0.8rem 1.25rem;
