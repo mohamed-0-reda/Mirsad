@@ -5,7 +5,7 @@
   width: var(--sidebar-width); flex: 0 0 var(--sidebar-width); height: 100vh;
   position: sticky; top: 0; z-index: 1040; display: flex; flex-direction: column;
   background: linear-gradient(180deg, #17110d 0%, #211710 100%);
-  color: #e9d8c2; border-inline-start: 1px solid #49382b;
+  color: #e9d8c2; border-inline-end: 1px solid #49382b;
 }
 .brand { min-height: 82px; display: flex; align-items: center; gap: .8rem; padding: 1rem 1.1rem; border-bottom: 1px solid #49382b; }
 .brand-icon { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 14px; color: #1d150f; background: linear-gradient(145deg,#d0aa6b,#8b622d); box-shadow: 0 8px 24px rgba(196,154,85,.15); font-size: 1.25rem; }
@@ -30,6 +30,7 @@
 .user-role { color: #b8a590; font-size: .72rem; }
 .btn-logout { width: 100%; min-height: 40px; border: 1px solid #5a4431; border-radius: 11px; background: #3a2b20; color: #ead9c2; font-size: .82rem; }
 .btn-logout:hover { background: rgba(239,68,68,.14); border-color: rgba(239,68,68,.4); color: #fff0dc; }
+.sidebar-credit { margin-top: .85rem; text-align: center; font-size: .68rem; line-height: 1.6; color: #9d8466; }
 
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar { height: var(--topbar-height); flex: 0 0 var(--topbar-height); display: flex; align-items: center; gap: .9rem; padding: 0 1.25rem; position: sticky; top: 0; z-index: 1030; background: #241a14; border-bottom: 1px solid #49382b; }
@@ -58,7 +59,9 @@
 .backdrop { display: none; }
 
 @media (max-width: 991.98px) {
-  .sidebar { position: fixed; inset-block: 0; inset-inline-end: 0; transform: translateX(110%); transition: transform .22s ease; box-shadow: -18px 0 50px rgba(0,0,0,.35); }
+  /* Drawer slides in from the inline-start side (right in RTL). The old
+     inset-inline-end + translateX(110%) left it floating mid-screen. */
+  .sidebar { position: fixed; inset-block: 0; inset-inline-start: 0; transform: translateX(110%); transition: transform .22s ease; box-shadow: -18px 0 50px rgba(0,0,0,.35); }
   .shell.menu-open .sidebar { transform: translateX(0); }
   .shell.menu-open .backdrop { display: block; position: fixed; inset: 0; z-index: 1035; background: rgba(12,8,4,.68); }
   .menu-toggle { display: inline-grid; }
@@ -74,7 +77,7 @@
 .alerts-more a { font-weight: 750; }
 
 /* Topbar quick stats + quick action (fills the wide-screen middle) */
-.topbar-chips { display: flex; align-items: center; gap: .5rem; }
+.topbar-chips { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .chip { display: flex; align-items: center; gap: .45rem; min-height: 38px; padding: .35rem .8rem; border-radius: 999px; border: 1px solid #5a4431; background: #30241c; color: #ead9c2; font-size: .8rem; font-weight: 700; cursor: pointer; transition: background .15s ease, border-color .15s ease; white-space: nowrap; }
 .chip:hover { background: #3a2b20; border-color: #8b622d; }
 .chip i { color: #d5ad6a; font-size: .95rem; }
@@ -84,3 +87,15 @@
 .btn-quick-add { flex: 0 0 auto; white-space: nowrap; }
 @media (max-width: 991.98px) { .topbar-chips { display: none; } }
 @media (max-width: 575.98px) { .btn-quick-add { display: none; } .topbar { gap: .6rem; } }
+
+/* Laptop widths (992–1280px): the topbar overflows with full chips + search +
+   quick-add next to a 278px sidebar, so compact the chips first (icon + count
+   only), then hide them entirely on narrower laptops. */
+@media (max-width: 1280px) {
+  .topbar { gap: .6rem; padding: 0 1rem; }
+  .topbar-chips .chip span { display: none; }
+  .global-search { max-width: 420px; }
+}
+@media (max-width: 1100px) {
+  .topbar-chips { display: none; }
+}
