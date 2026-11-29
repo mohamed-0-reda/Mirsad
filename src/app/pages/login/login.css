@@ -71,6 +71,7 @@
 .login-form .form-control { color: #f1e4d1; background: #211812; border-color: #5a4431; }
 .login-form .form-control:focus { border-color: #d0aa6b; box-shadow: 0 0 0 .22rem rgba(196,154,85,.17); }
 .login-hint { margin-top: 1.5rem; padding: .8rem 1rem; border-radius: .85rem; background: #30241c; border: 1px dashed #5a4431; font-size: .82rem; color: #d8c5aa; text-align: center; }
+.login-credit { margin: 1.6rem 0 0; text-align: center; font-size: .78rem; line-height: 1.6; color: #b8a590; }
 .login-hint code { color: #e6bd68; }
 @media (max-width: 860px) {
   .login-card { grid-template-columns: 1fr; max-width: 480px; }
