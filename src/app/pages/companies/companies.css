@@ -23,15 +23,15 @@
 }
 
 tr.refuses td {
-  background: #402321;
+  background: #33241a;
 }
 
 tr.refuses:hover td {
-  background: #4a2c2c;
+  background: #3a2c20;
 }
 
 .policy-box { background: #30241c !important; border-color: #5a4431 !important; color: #f1e4d1; }
 .policy-box .form-label,.policy-box .form-check-label { color: #e6d3b9; }
 .policy-box .form-text { color: #b8a590 !important; }
-tr.refuses td { background: #402321 !important; color: #f2e4d1 !important; }
-tr.refuses:hover td { background: #4a2c2c !important; }
+tr.refuses td { background: #33241a !important; color: #f2e4d1 !important; }
+tr.refuses:hover td { background: #3a2c20 !important; }

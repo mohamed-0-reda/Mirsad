@@ -17,11 +17,12 @@ import { SeverityBadgeComponent } from '../../shared/severity-badge/severity-bad
 import { StatCardComponent } from '../../shared/stat-card/stat-card';
 
 /**
- * Donut palette: gold/coffee/vanilla only — the "ok" slice is vanilla latte,
- * not the old bright green (SEVERITY_META keeps its semantic colours for badges).
+ * Donut palette: gold/coffee/vanilla only — the "expired" slice is dark roast
+ * coffee brown (clearly darker than amber/gold/vanilla), the "ok" slice is
+ * vanilla latte, not the old bright green or red.
  */
 const SEVERITY_COLORS: Record<Severity, string> = {
-  expired: '#d96a4f',
+  expired: '#6b4423',
   critical: '#e0a458',
   warning: '#c49a55',
   ok: '#f1e4d1',

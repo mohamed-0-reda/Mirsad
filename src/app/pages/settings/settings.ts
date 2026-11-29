@@ -50,8 +50,8 @@ import { AppSettings } from '../../core/models';
     .settings-card .form-label { color: var(--muted); }
     .security-note { color: var(--muted); margin-bottom: 1.1rem; }
     .feedback { margin-bottom: 0; font-size: .88rem; font-weight: 700; }
-    .feedback.error { color: #ff8585; }
-    .feedback.success { color: #a8e7bd; }
+    .feedback.error { color: #e0a458; }
+    .feedback.success { color: #f1e4d1; }
   `,
 })
 export class Settings {

@@ -1,0 +1,100 @@
+/* ===== Mirsad palette enforcement: gold + vanilla latte + coffee only =====
+   Loaded after src/styles.css (see angular.json). This file re-pins every
+   remaining semantic / off-palette colour to the single theme, so no red,
+   violet, pink, bright green, blue or black leaks through Bootstrap defaults
+   or the older stacked rules in styles.css.
+   Palette: brand gold #b58a43 / #c49a55, coffee body #1c1511, vanilla #f1e4d1. */
+
+:root {
+  --brand: #b58a43;
+  --brand-rgb: 181, 138, 67;
+  --brand-dark: #8f672f;
+  --brand-soft: #3a2d20;
+  --sidebar-bg: #17110d;
+  --body-bg: #1c1511;
+  --border: #49382b;
+  --bs-primary: #b58a43;
+  --bs-primary-rgb: 181, 138, 67;
+  /* Bootstrap semantic colours re-pinned to warm coffee/gold tones, so
+     text-danger / bg-success / alert-* utilities never render red/green/blue. */
+  --bs-danger: #a3702f;
+  --bs-danger-rgb: 163, 112, 47;
+  --bs-danger-text-emphasis: #e0a458;
+  --bs-danger-bg-subtle: #33241a;
+  --bs-danger-border-subtle: #705633;
+  --bs-success: #c49a55;
+  --bs-success-rgb: 196, 154, 85;
+  --bs-success-text-emphasis: #f1e4d1;
+  --bs-success-bg-subtle: #2e2118;
+  --bs-success-border-subtle: #5a4431;
+  --bs-info: #d0aa6b;
+  --bs-info-rgb: 208, 170, 107;
+  --bs-info-text-emphasis: #e6c887;
+  --bs-info-bg-subtle: #2e2118;
+  --bs-info-border-subtle: #5a4431;
+  --bs-warning: #e0a458;
+  --bs-warning-rgb: 224, 164, 88;
+  --bs-warning-text-emphasis: #f2d6a3;
+  --bs-warning-bg-subtle: #3b2d1d;
+  --bs-warning-border-subtle: #705633;
+}
+
+/* Severity pills: expired is dark roast coffee, ok is vanilla — no red/green. */
+.sev-expired,
+.policy-badge.refuses {
+  color: #f0d9b5 !important;
+  background: #2b1d12 !important;
+}
+.sev-ok,
+.policy-badge.accepts,
+.status-completed {
+  color: #f1e4d1 !important;
+  background: #2e2118 !important;
+}
+
+/* Stat-card icon tones (mirror src/app/shared/stat-card/stat-card.ts). */
+.tone-danger {
+  color: #e0a458 !important;
+  background: #33241a !important;
+}
+.tone-success {
+  color: #f1e4d1 !important;
+  background: #2e2118 !important;
+}
+
+/* Alerts, toasts and validation: bronze/gold instead of red/green/blue. */
+.alert-danger {
+  color: #f0d9b5 !important;
+  background: #2e2118 !important;
+  border-color: #5a4431 !important;
+}
+.alert-success {
+  color: #f1e4d1 !important;
+  background: #2e2118 !important;
+  border-color: #5a4431 !important;
+}
+.toast-error {
+  border-inline-start-color: #a3702f !important;
+}
+.toast-error i {
+  color: #e0a458 !important;
+}
+.form-control.ng-invalid.ng-touched,
+.form-select.ng-invalid.ng-touched {
+  border-color: #a3702f !important;
+}
+
+/* Expiry alert banner + logout hover: deep coffee, never maroon/red. */
+.alert-banner.banner-danger {
+  background: linear-gradient(110deg, #3a2c20, #2b211a) !important;
+  border-color: #705633 !important;
+}
+.banner-danger .banner-icon {
+  color: #e0a458 !important;
+  background: #513d24 !important;
+}
+.btn-logout:hover {
+  color: #fff0dc !important;
+  background: #3a2b20 !important;
+  border-color: #8e7b67 !important;
+}

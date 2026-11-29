@@ -63,9 +63,9 @@ import { Router } from '@angular/router';
       color: #b8a590;
     }
     .tone-brand { background: rgba(196,154,85,.16); color: #d5ad6a; }
-    .tone-danger { background: #402321; color: #ffaaa9; }
+    .tone-danger { background: #33241a; color: #e0a458; }
     .tone-warning { background: #3b2d1d; color: #f2d6a3; }
-    .tone-success { background: #243629; color: #c5e3c6; }
+    .tone-success { background: #2e2118; color: #f1e4d1; }
     .tone-info { background: #3a2c20; color: #e6c887; }
     .tone-muted { background: #2b211a; color: #b8a590; }
   `,
@@ -81,7 +81,6 @@ export class StatCardComponent {
   readonly link = input('');
 
   go(): void {
-    const link = this.link();
-    if (link) this.router.navigateByUrl(link);
+    if (this.link()) this.router.navigateByUrl(this.link());
   }
 }

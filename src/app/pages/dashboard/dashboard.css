@@ -10,8 +10,8 @@
 }
 
 .alert-banner.banner-danger {
-  background: #402321;
-  border-color: #75413b;
+  background: #33241a;
+  border-color: #705633;
 }
 
 .banner-icon {
@@ -27,7 +27,7 @@
 }
 
 .banner-danger .banner-icon {
-  color: #dc3545;
+  color: #e0a458;
 }
 
 .banner-text {

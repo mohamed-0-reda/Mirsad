@@ -20,17 +20,17 @@
   font-size: 1.05rem;
 }
 
-.text-expired { color: #ff8f91; }
+.text-expired { color: #e0a458; }
 .text-critical { color: #ffc18c; }
 .text-warning { color: #f2d6a3; }
-.text-ok { color: #c5e3c6; }
+.text-ok { color: #f1e4d1; }
 
 .row-expired td {
-  background: #402321;
+  background: #33241a;
 }
 
 .row-expired:hover td {
-  background: #4a2c2c;
+  background: #3a2c20;
 }
 
 .row-critical td {
