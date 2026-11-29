@@ -10,6 +10,9 @@
     </div>
   }
   @if (auth.can('product.add')) {
+    <button type="button" class="btn btn-outline-primary btn-scan" (click)="scanOpen.set(true)" title="مسح باركود بالكاميرا">
+      <i class="bi bi-upc-scan me-1"></i>مسح بالكاميرا
+    </button>
     <button type="button" class="btn btn-primary" (click)="openAdd()">
       <i class="bi bi-plus-lg me-1"></i>إضافة منتج
     </button>
@@ -32,11 +35,6 @@
           aria-label="بحث"
         />
       </div>
-      @if (auth.can('product.add')) {
-        <button type="button" class="btn btn-outline-primary" (click)="scanOpen.set(true)" title="مسح باركود بالكاميرا">
-          <i class="bi bi-upc-scan me-1"></i>مسح بالكاميرا
-        </button>
-      }
       <select class="form-select w-auto" [(ngModel)]="statusFilter" [ngModelOptions]="{ standalone: true }" (ngModelChange)="resetPage()" aria-label="الحالة">
         @for (s of statusOrder; track s) {
           <option [value]="s" [selected]="s === statusFilter()">{{ statusLabels[s] }}</option>
