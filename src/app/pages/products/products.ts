@@ -219,6 +219,14 @@ export class Products {
     this.page.set(1);
   }
 
+  /** Barcode scanners type fast and finish with Enter: jump straight to stock-in for the scanned product. */
+  onSearchEnter(): void {
+    const code = this.search().trim();
+    if (!code || !this.auth.can('product.add')) return;
+    const row = this.products.rows().find((r) => r.barcode && r.barcode === code);
+    if (row) this.openBatch(row);
+  }
+
   get hasFilters(): boolean {
     return (
       !!this.search() || !!this.category() || !!this.companyId() || this.statusFilter() !== 'all'

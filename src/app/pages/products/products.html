@@ -27,6 +27,7 @@
           [(ngModel)]="search"
           [ngModelOptions]="{ standalone: true }"
           (ngModelChange)="resetPage()"
+          (keydown.enter)="onSearchEnter()"
           placeholder="اسم المنتج / الباركود / التصنيف…"
           aria-label="بحث"
         />
