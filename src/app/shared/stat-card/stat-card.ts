@@ -23,12 +23,12 @@ import { Router } from '@angular/router';
       display: flex;
       align-items: center;
       gap: 1rem;
-      background: #fff;
+      background: var(--surface-1, #261d17);
       border-radius: 0.9rem;
       padding: 1.1rem 1.25rem;
       height: 100%;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
-      border: 1px solid #eef1f5;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      border: 1px solid var(--border, #49382b);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     .stat-card.clickable {
@@ -36,7 +36,7 @@ import { Router } from '@angular/router';
     }
     .stat-card.clickable:hover {
       transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
     .stat-icon {
       width: 52px;
@@ -51,23 +51,23 @@ import { Router } from '@angular/router';
       font-size: 1.5rem;
       font-weight: 800;
       line-height: 1.2;
-      color: #0f172a;
+      color: #f6ead8;
     }
     .stat-label {
       font-weight: 600;
-      color: #475569;
+      color: #e6d3b9;
       font-size: 0.88rem;
     }
     .stat-hint {
       font-size: 0.78rem;
-      color: #94a3b8;
+      color: #b8a590;
     }
-    .tone-brand { background: #e3f6ee; color: #0e9f6e; }
-    .tone-danger { background: #fde8ea; color: #dc3545; }
-    .tone-warning { background: #fff1de; color: #ea8a1a; }
-    .tone-success { background: #e3f5ec; color: #198754; }
-    .tone-info { background: #e3edfd; color: #2563eb; }
-    .tone-muted { background: #eceff3; color: #64748b; }
+    .tone-brand { background: rgba(196,154,85,.16); color: #d5ad6a; }
+    .tone-danger { background: #402321; color: #ffaaa9; }
+    .tone-warning { background: #3b2d1d; color: #f2d6a3; }
+    .tone-success { background: #243629; color: #c5e3c6; }
+    .tone-info { background: #3a2c20; color: #e6c887; }
+    .tone-muted { background: #2b211a; color: #b8a590; }
   `,
 })
 export class StatCardComponent {

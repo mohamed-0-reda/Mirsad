@@ -94,10 +94,10 @@ import { NumPipe } from '../pipes';
       list-style: none;
       margin: 0;
       padding: 0.35rem;
-      background: #fff;
+      background: var(--surface-1, #261d17);
       border: 1px solid var(--border);
       border-radius: 0.75rem;
-      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
       max-height: 280px;
       overflow-y: auto;
     }
@@ -117,24 +117,24 @@ import { NumPipe } from '../pipes';
     }
     .picker-name {
       font-weight: 700;
-      color: #0f172a;
+      color: #f6ead8;
       font-size: 0.9rem;
     }
     .picker-meta {
       font-size: 0.76rem;
-      color: #64748b;
+      color: #b8a590;
     }
     .picker-empty {
       position: absolute;
       top: calc(100% + 4px);
       inset-inline: 0;
       z-index: 20;
-      background: #fff;
+      background: var(--surface-1, #261d17);
       border: 1px solid var(--border);
       border-radius: 0.75rem;
       padding: 0.75rem;
       text-align: center;
-      color: #64748b;
+      color: #b8a590;
       font-size: 0.85rem;
     }
     .picked {
@@ -150,8 +150,8 @@ import { NumPipe } from '../pipes';
       width: 40px;
       height: 40px;
       border-radius: 0.65rem;
-      background: #fff;
-      color: var(--brand);
+      background: #3a2c20;
+      color: #d5ad6a;
       display: grid;
       place-items: center;
       font-size: 1.1rem;
@@ -163,11 +163,11 @@ import { NumPipe } from '../pipes';
     }
     .picked-name {
       font-weight: 700;
-      color: #0f172a;
+      color: #f6ead8;
     }
     .picked-meta {
       font-size: 0.78rem;
-      color: #475569;
+      color: #b8a590;
     }
     .picked-clear {
       width: 30px;

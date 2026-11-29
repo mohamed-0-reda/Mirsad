@@ -14,7 +14,7 @@ export interface DonutSegment {
     <div class="donut-wrap">
       <svg viewBox="0 0 120 120" class="donut" role="img" [attr.aria-label]="caption()">
         <g transform="rotate(-90 60 60)">
-          <circle cx="60" cy="60" r="46" fill="none" stroke="#eef1f5" stroke-width="16" pathLength="100" />
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#3a2c21" stroke-width="16" pathLength="100" />
           @for (s of arcs(); track s.label) {
             @if (s.len > 0) {
               <circle
@@ -60,11 +60,11 @@ export interface DonutSegment {
     .donut-total {
       font-size: 22px;
       font-weight: 800;
-      fill: #0f172a;
+      fill: #f6ead8;
     }
     .donut-caption {
       font-size: 9px;
-      fill: #64748b;
+      fill: #b8a590;
     }
     .donut-legend {
       list-style: none;
@@ -89,13 +89,13 @@ export interface DonutSegment {
       flex-shrink: 0;
     }
     .legend-label {
-      color: #334155;
+      color: #e6d3b9;
       font-weight: 600;
       flex: 1;
     }
     .legend-val {
       font-weight: 800;
-      color: #0f172a;
+      color: #f6ead8;
     }
   `,
 })

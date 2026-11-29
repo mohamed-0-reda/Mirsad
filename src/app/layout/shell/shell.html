@@ -65,6 +65,31 @@
         />
       </div>
 
+      <div class="topbar-chips">
+        <button type="button" class="chip" [routerLink]="['/products']" title="كل المنتجات">
+          <i class="bi bi-box-seam"></i>
+          <span>المنتجات</span>
+          <b>{{ productsCount() }}</b>
+        </button>
+        <button type="button" class="chip chip-warn" [routerLink]="['/expiry']" title="دفعات قريبة من الانتهاء">
+          <i class="bi bi-hourglass-split"></i>
+          <span>قريب الانتهاء</span>
+          <b>{{ expiringSoonCount() }}</b>
+        </button>
+        <button type="button" class="chip chip-danger" [routerLink]="['/products']" [queryParams]="{ status: 'low' }" title="مخزون منخفض أو نافد">
+          <i class="bi bi-exclamation-triangle"></i>
+          <span>مخزون منخفض</span>
+          <b>{{ lowStockCount() }}</b>
+        </button>
+      </div>
+
+      @if (auth.can('product.add')) {
+        <button type="button" class="btn btn-primary btn-quick-add" [routerLink]="['/products']" [queryParams]="{ new: '1' }">
+          <i class="bi bi-plus-lg"></i>
+          منتج
+        </button>
+      }
+
       <div class="topbar-actions">
         <div class="alerts" (click)="$event.stopPropagation()">
           <button

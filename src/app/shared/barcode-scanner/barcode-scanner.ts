@@ -108,7 +108,7 @@ const STATUS_MESSAGES: Record<ScanStatus, string> = {
       position: relative;
       border-radius: 0.75rem;
       overflow: hidden;
-      background: #000;
+      background: #17110d;
       aspect-ratio: 4 / 3;
     }
     .scanner-view video {

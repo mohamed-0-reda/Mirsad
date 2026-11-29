@@ -16,6 +16,17 @@ import { DayPipe, NumPipe, WhenPipe } from '../../shared/pipes';
 import { SeverityBadgeComponent } from '../../shared/severity-badge/severity-badge';
 import { StatCardComponent } from '../../shared/stat-card/stat-card';
 
+/**
+ * Donut palette: gold/coffee/vanilla only — the "ok" slice is vanilla latte,
+ * not the old bright green (SEVERITY_META keeps its semantic colours for badges).
+ */
+const SEVERITY_COLORS: Record<Severity, string> = {
+  expired: '#d96a4f',
+  critical: '#e0a458',
+  warning: '#c49a55',
+  ok: '#f1e4d1',
+};
+
 @Component({
   selector: 'app-dashboard',
   imports: [
@@ -72,7 +83,7 @@ export class Dashboard {
   readonly severitySegments = computed<DonutSegment[]>(() =>
     (['expired', 'critical', 'warning', 'ok'] as const).map((severity) => ({
       label: SEVERITY_META[severity].short,
-      color: SEVERITY_META[severity].color,
+      color: SEVERITY_COLORS[severity],
       value: this.batchRows()
         .filter((b) => b.severity === severity)
         .reduce((total, b) => total + b.batch.quantity, 0),

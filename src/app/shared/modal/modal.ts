@@ -35,12 +35,12 @@ import { ChangeDetectionStrategy, Component, effect, input, output } from '@angu
   `,
   styles: `
     .modal {
-      background: rgba(15, 23, 42, 0.4);
+      background: rgba(12, 8, 4, 0.78);
     }
     .modal-content {
       border: 0;
       border-radius: 1rem;
-      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.3);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
     }
     .modal-header {
       border-bottom: 1px solid var(--border);
@@ -52,7 +52,7 @@ import { ChangeDetectionStrategy, Component, effect, input, output } from '@angu
       display: flex;
       align-items: center;
       gap: 0.6rem;
-      color: #0f172a;
+      color: #f6ead8;
     }
     .modal-body {
       padding: 1.25rem 1.5rem 1.5rem;

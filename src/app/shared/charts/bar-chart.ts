@@ -62,7 +62,7 @@ export interface BarDatum {
     .bar-val {
       font-size: 0.75rem;
       font-weight: 700;
-      color: #475569;
+      color: #f1e4d1;
       margin-bottom: 0.15rem;
     }
     .bar-label {
@@ -71,14 +71,14 @@ export interface BarDatum {
       inset-inline: 0;
       text-align: center;
       font-size: 0.75rem;
-      color: #64748b;
+      color: #b8a590;
       white-space: nowrap;
     }
     .chart-empty {
       height: 170px;
       display: grid;
       place-items: center;
-      color: #94a3b8;
+      color: #b8a590;
       border: 1px dashed var(--border);
       border-radius: 0.6rem;
       font-size: 0.9rem;

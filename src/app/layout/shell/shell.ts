@@ -84,6 +84,16 @@ export class Shell {
       .filter((r) => r.severity === 'expired' || r.severity === 'critical' || r.severity === 'warning'),
   );
   readonly urgentCount = computed(() => this.urgentAlerts().length);
+
+  /** Topbar quick-stat chips (same counts as the dashboard). */
+  readonly productsCount = computed(() => this.products.rows().length);
+  readonly expiringSoonCount = computed(
+    () =>
+      this.products
+        .batchRows()
+        .filter((b) => b.severity === 'expired' || b.severity === 'critical' || b.severity === 'warning').length,
+  );
+  readonly lowStockCount = computed(() => this.products.rows().filter((r) => r.low || r.out).length);
   /** First few alerts for the popover; the rest live on the expiry page. */
   readonly alertPreview = computed(() => this.urgentAlerts().slice(0, 8));
 

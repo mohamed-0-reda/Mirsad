@@ -33,7 +33,7 @@ import { DialogService } from './dialog.service';
   `,
   styles: `
     .confirm-message {
-      color: #334155;
+      color: #e6d3b9;
       line-height: 1.7;
       margin: 0;
     }
