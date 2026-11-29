@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   effect,
@@ -76,6 +77,7 @@ export class Products {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(DialogService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly exporter = inject(ExportService);
 
   /** Bound from the URL (?q=, ?status=, ?new=1). */
@@ -305,6 +307,7 @@ export class Products {
     if (!confirmed) return;
     try {
       await this.products.deleteProduct(row.id);
+      this.cdr.detectChanges();
       this.toast.success('تم حذف المنتج');
     } catch (err) {
       this.toast.error(errorMessage(err));
