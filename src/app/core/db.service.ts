@@ -25,7 +25,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   currency: 'ج.م',
 };
 
-type Row = Record<string, any>;
+// Rows from Supabase are untyped JSON. `any` keeps dot access working
+// under Angular strict `noPropertyAccessFromIndexSignature` (TS4111).
+type Row = any;
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
