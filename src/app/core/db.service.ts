@@ -694,6 +694,46 @@ export class DataService {
   }
 
   /**
+   * Dexie-compatible table lookup, used by BackupService for
+   * export / import / clear. Returns the table handle plus the
+   * bulk helpers the backup flow needs.
+   */
+  table(name: string): TableHandle<any> & {
+    clear(): Promise<void>;
+    bulkAdd(items: any[]): Promise<void>;
+  } {
+    const handles: Record<string, TableHandle<any>> = {
+      users: this.users,
+      products: this.products,
+      batches: this.batches,
+      companies: this.companies,
+      waste: this.waste,
+      returns: this.returns,
+      reviews: this.reviews,
+      activity: this.activity,
+      settings: this.settings,
+    };
+    const handle = handles[name];
+    if (!handle) throw new Error(`Unknown table: ${name}`);
+    return {
+      toArray: () => handle.toArray(),
+      get: (id: string) => handle.get(id),
+      put: (value: any) => handle.put(value),
+      add: (value: any) => handle.add(value),
+      delete: (id: string) => handle.delete(id),
+      count: () => handle.count(),
+      where: (field: string) => handle.where(field),
+      clear: async () => {
+        const rows = await handle.toArray();
+        for (const row of rows) await handle.delete(row.id);
+      },
+      bulkAdd: async (items: any[]) => {
+        for (const item of items) await handle.add(item);
+      },
+    };
+  }
+
+  /**
    * Dexie-compatible transaction shim. PostgREST has no multi-table
    * transaction here, so the scope simply runs sequentially. Callers
    * already reload their signals after writes.
