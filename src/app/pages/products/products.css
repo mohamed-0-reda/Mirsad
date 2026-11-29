@@ -50,6 +50,13 @@
   flex-shrink: 0;
 }
 
+/* Camera scan button in the page header: gold, unmissable. */
+.btn-scan {
+  background: rgba(196, 154, 85, 0.14);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 @media (max-width: 767.98px) {
   .filters-bar .form-select {
     width: 100% !important;
