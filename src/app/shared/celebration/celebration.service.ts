@@ -29,8 +29,11 @@ export class CelebrationService {
     if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
+    // z-index 2100: above the modal (2000), its backdrop (1990) and the
+    // toasts (2000). celebrate() is called before the save modal closes, so
+    // at 1900 the whole 1s burst used to run hidden behind the backdrop.
     canvas.style.cssText =
-      'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:1900;';
+      'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2100;';
     document.body.appendChild(canvas);
     const ctx = canvas.getContext('2d');
     if (!ctx) {

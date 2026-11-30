@@ -891,13 +891,21 @@ a:hover { color: #edc982; }
 
 /* ---- "Alive" effects: gold pulses only (no red/pink/violet/bright green) ---- */
 
-/* Pulsing gold "live" dot (topbar indicator, activity-feed header). */
+/* Pulsing gold "live" dot (topbar indicator, activity-feed header).
+   The keyframes throb the dot itself (opacity + scale) as well as its glow
+   ring: a shadow-only pulse leaves the dot's own brightness constant, so the
+   pulse is invisible to a brightness check and barely visible to the eye.
+   display:inline-block so the 9px round dot also renders in inline contexts
+   (the activity-feed header), where width/height on an inline span are
+   ignored and only the shadow halo showed — as a thin vertical bar. */
 @keyframes gold-dot-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(196, 154, 85, 0.55); }
+  0% { box-shadow: 0 0 0 0 rgba(196, 154, 85, 0.55); opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.78); }
   70% { box-shadow: 0 0 0 7px rgba(196, 154, 85, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(196, 154, 85, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(196, 154, 85, 0); opacity: 1; transform: scale(1); }
 }
 .live-dot {
+  display: inline-block;
   width: 9px;
   height: 9px;
   flex: 0 0 9px;

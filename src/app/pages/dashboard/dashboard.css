@@ -83,22 +83,29 @@
   width: 72px;
   height: 72px;
   flex: 0 0 72px;
+  aspect-ratio: 1;
+  background: transparent;
 }
 .ring-svg {
+  display: block;
   width: 72px;
   height: 72px;
   transform: rotate(-90deg);
 }
 .ring-track {
   fill: none;
-  stroke: #3a2c20;
-  stroke-width: 7;
+  /* Muted bronze, clearly distinct from the dark card (#261d17): the old
+     #3a2c20 track was ~1.4:1 against the card, so the ring read as a solid
+     dark blob with no visible hole. */
+  stroke: #6b5326;
+  stroke-width: 8;
 }
 .ring-fill {
   fill: none;
   stroke: #c49a55;
-  stroke-width: 7;
+  stroke-width: 8;
   stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(196, 154, 85, 0.55));
   transition: stroke-dashoffset 0.8s ease;
 }
 .ring-center {

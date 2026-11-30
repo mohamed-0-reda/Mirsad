@@ -20,13 +20,16 @@ interface DustMote {
   shade: string;
 }
 
-const MOTES = 26;
+const MOTES = 34;
 const GOLD_SHADES = ['196,154,85', '212,170,107', '230,200,135', '241,228,209'];
 
 /**
  * A few dozen tiny gold dots drifting slowly over the dashboard.
  * Fixed canvas, pointer-events none, paused when the tab is hidden,
- * not started at all under prefers-reduced-motion.
+ * not started at all under prefers-reduced-motion. z-index 1 lifts the
+ * canvas above the dashboard cards: with no z-index it painted behind them
+ * (it is first in the DOM) and the dots were only visible in the gaps
+ * between cards, drifting too slowly and faintly to notice.
  */
 @Component({
   selector: 'app-gold-dust',
@@ -37,6 +40,9 @@ const GOLD_SHADES = ['196,154,85', '212,170,107', '230,200,135', '241,228,209'];
       position: fixed;
       inset: 0;
       pointer-events: none;
+      /* Above the cards (positioned, z-index auto); the sticky topbar (1030),
+         modals and toasts (2000) stay above the dust. */
+      z-index: 1;
     }
   `,
 })
@@ -53,23 +59,35 @@ export class GoldDustComponent implements AfterViewInit {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let motes: DustMote[] = [];
 
+    // Faster and more visible than the first pass (vx was ±0.11 px/frame,
+    // r 1–2.6, alpha 0.08–0.4): the old dots drifted ~3 px/s, below what a
+    // screenshot pixel-diff can pick up. Now ~10–20 px/s.
+    const newMote = (): DustMote => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: 1.5 + Math.random() * 1.7,
+      vx: (Math.random() - 0.5) * 0.64,
+      vy: -(0.08 + Math.random() * 0.24),
+      baseAlpha: 0.22 + Math.random() * 0.33,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.4 + Math.random() * 0.8,
+      shade: GOLD_SHADES[Math.floor(Math.random() * GOLD_SHADES.length)],
+    });
+
     const resize = () => {
       canvas.width = window.innerWidth * dpr;
       canvas.height = window.innerHeight * dpr;
       canvas.style.width = `${window.innerWidth}px`;
       canvas.style.height = `${window.innerHeight}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      motes = Array.from({ length: MOTES }, () => ({
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight,
-        r: 1 + Math.random() * 1.6,
-        vx: (Math.random() - 0.5) * 0.22,
-        vy: -(0.05 + Math.random() * 0.16),
-        baseAlpha: 0.14 + Math.random() * 0.26,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.4 + Math.random() * 0.8,
-        shade: GOLD_SHADES[Math.floor(Math.random() * GOLD_SHADES.length)],
-      }));
+      // Keep the existing motes (clamped to the new viewport) so a resize
+      // never teleports the dots; only seed them on first run.
+      if (motes.length === 0) motes = Array.from({ length: MOTES }, newMote);
+      else
+        for (const m of motes) {
+          m.x = Math.min(Math.max(m.x, 0), window.innerWidth);
+          m.y = Math.min(Math.max(m.y, 0), window.innerHeight);
+        }
     };
     resize();
     window.addEventListener('resize', resize);
