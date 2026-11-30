@@ -127,7 +127,7 @@ export class Expiry {
       case 'qty':
         return [...list].sort((a, b) => b.batch.quantity - a.batch.quantity);
       case 'name':
-        return [...list].sort((a, b) => a.product.name.localeCompare(b.product.name, 'ar'));
+        return [...list].sort((a, b) => a.product.name.localeCompare(b.name, 'ar'));
       default:
         return list;
     }
@@ -179,7 +179,10 @@ export class Expiry {
       this.exporter.csv(filename, rows, this.exportColumns);
     } else {
       try {
-        await this.exporter.excel(filename, rows, this.exportColumns, 'الصلاحية');
+        await this.exporter.excel(filename, rows, this.exportColumns, 'الصلاحية', {
+          title: 'تقرير الصلاحية',
+          totalsColumns: [4],
+        });
       } catch (err) {
         this.toast.error(errorMessage(err));
       }

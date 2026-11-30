@@ -1,17 +1,27 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CompaniesService } from '../../core/companies.service';
+import { ExportColumn, ExportService } from '../../core/export.service';
+import { RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel, ReturnStatus } from '../../core/models';
 import { MovementsService } from '../../core/movements.service';
 import { ProductsService } from '../../core/products.service';
-import { RETURN_STATUS_LABEL, ReturnStatus, returnSourceLabel } from '../../core/models';
-import { todayStr } from '../../core/util';
+import { errorMessage, todayStr } from '../../core/util';
+import { ToastService } from '../../shared/toasts/toast.service';
 
 @Component({
   selector: 'app-returns',
   imports: [FormsModule],
   template: `
     <section class="container-fluid py-3" dir="rtl">
-      <h3>المرتجعات</h3>
-      <p class="text-muted">تسجيل مرتجع للشركة ومتابعة حالة القيد</p>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h3 class="mb-0">المرتجعات</h3>
+          <p class="text-muted mb-0">تسجيل مرتجع للشركة ومتابعة حالة القيد</p>
+        </div>
+        <button type="button" class="btn btn-primary" (click)="exportReturns()">
+          <i class="bi bi-file-earmark-excel me-1"></i>تصدير Excel
+        </button>
+      </div>
       <div class="card border-0 shadow-sm mb-3">
         <div class="card-body">
           <div class="row g-3">
@@ -98,6 +108,9 @@ import { todayStr } from '../../core/util';
 export class Returns {
   readonly products = inject(ProductsService);
   readonly movements = inject(MovementsService);
+  readonly companies = inject(CompaniesService);
+  private readonly exporter = inject(ExportService);
+  private readonly toast = inject(ToastService);
   readonly statusLabel = RETURN_STATUS_LABEL;
   readonly sourceLabel = returnSourceLabel;
   batchId = '';
@@ -135,6 +148,31 @@ export class Returns {
       await this.movements.setReturnStatus(id, status);
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'حدث خطأ');
+    }
+  }
+
+  async exportReturns(): Promise<void> {
+    const rows = this.movements.returns();
+    if (!rows.length) {
+      this.toast.warning('لا توجد بيانات للتصدير');
+      return;
+    }
+    const columns: ExportColumn<ReturnRecord>[] = [
+      { header: 'التاريخ', value: (r) => r.date },
+      { header: 'المنتج', value: (r) => r.productName, width: 34 },
+      { header: 'المورد', value: (r) => this.companies.nameOf(r.companyId), width: 28 },
+      { header: 'المصدر', value: (r) => returnSourceLabel(r.notes) },
+      { header: 'الكمية', value: (r) => r.quantity },
+      { header: 'الحالة', value: (r) => RETURN_STATUS_LABEL[r.status] },
+    ];
+    try {
+      await this.exporter.excel(`returns-${todayStr()}`, rows, columns, 'المرتجعات', {
+        title: 'تقرير المرتجعات',
+        totalsColumns: [4],
+      });
+      this.toast.success('تم تصدير تقرير المرتجعات');
+    } catch (err) {
+      this.toast.error(errorMessage(err));
     }
   }
 }

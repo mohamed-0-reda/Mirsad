@@ -373,7 +373,10 @@ export class Products {
       this.exporter.csv(filename, rows, this.exportColumns);
     } else {
       try {
-        await this.exporter.excel(filename, rows, this.exportColumns, 'المنتجات');
+        await this.exporter.excel(filename, rows, this.exportColumns, 'المنتجات', {
+          title: 'تقرير المنتجات',
+          totalsColumns: [5],
+        });
       } catch (err) {
         this.toast.error(errorMessage(err));
       }

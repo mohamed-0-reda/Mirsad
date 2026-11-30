@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
 import { CompaniesService } from '../../core/companies.service';
 import { ExportColumn, ExportService } from '../../core/export.service';
-import { RETURN_STATUS_LABEL, wasteReasonLabel } from '../../core/models';
+import { RETURN_STATUS_LABEL, returnSourceLabel, wasteReasonLabel } from '../../core/models';
 import { MovementsService } from '../../core/movements.service';
 import { ProductsService } from '../../core/products.service';
 import { errorMessage, todayStr } from '../../core/util';
@@ -69,7 +69,9 @@ export class Reports {
         rows.push({
           section: 'مرتجعات اليوم',
           item: r.productName,
-          detail: `${RETURN_STATUS_LABEL[r.status]} · ${r.reason}`,
+          detail: [RETURN_STATUS_LABEL[r.status], returnSourceLabel(r.notes), r.reason]
+            .filter((x) => x && x !== '—')
+            .join(' · '),
           qty: r.quantity,
           date: r.date,
           by: r.recordedByName,
@@ -91,7 +93,9 @@ export class Reports {
       { header: 'بواسطة', value: (r) => r.by },
     ];
     try {
-      await this.exporter.excel(`daily-report-${today}`, rows, columns, 'تقرير اليوم');
+      await this.exporter.excel(`daily-report-${today}`, rows, columns, 'تقرير اليوم', {
+        title: 'تقرير اليوم',
+      });
       this.toast.success('تم تصدير تقرير اليوم');
     } catch (err) {
       this.toast.error(errorMessage(err));

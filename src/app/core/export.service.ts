@@ -8,6 +8,14 @@ export interface ExportColumn<T> {
   width?: number;
 }
 
+/** Branding options for Excel exports (applied by xlsx-writer). */
+export interface ExcelOptions {
+  /** Report title shown in the title row; defaults to the sheet name. The export date is appended automatically. */
+  title?: string;
+  /** Zero-based indexes of numeric columns summed in the totals row. */
+  totalsColumns?: number[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ExportService {
   /** UTF-8 with BOM so Excel renders Arabic correctly. */
@@ -24,9 +32,9 @@ export class ExportService {
     download(blob, `${filename}.csv`);
   }
 
-  /** SheetJS is loaded lazily so it stays out of the initial bundle. */
-  async excel<T>(filename: string, rows: T[], columns: ExportColumn<T>[], sheetName: string): Promise<void> {
+  /** xlsx-js-style is loaded lazily so it stays out of the initial bundle. */
+  async excel<T>(filename: string, rows: T[], columns: ExportColumn<T>[], sheetName: string, options: ExcelOptions = {}): Promise<void> {
     const { writeExcel } = await import('./xlsx-writer');
-    writeExcel(filename, rows, columns, sheetName);
+    writeExcel(filename, rows, columns, sheetName, options);
   }
 }
