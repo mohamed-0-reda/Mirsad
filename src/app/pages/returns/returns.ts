@@ -20,6 +20,11 @@ function normalizeAr(text: string): string {
 
 type PolicyFilter = 'all' | 'accepts' | 'refuses';
 
+/** Round a money value to 2 decimals so float noise never reaches the sheet. */
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 @Component({
   selector: 'app-returns',
   imports: [FormsModule],
@@ -403,6 +408,16 @@ export class Returns {
     return id ? this.companies.nameOf(id) : '—';
   }
 
+  /**
+   * Unit cost price of the return's product (sheet سعر التكلفة), or null when
+   * the product has no cost (NULL cost_price). Mirrors supplierNameOf: the
+   * product is looked up by the return's productId from the loaded list.
+   */
+  costPriceOf(r: ReturnRecord): number | null {
+    const cost = this.products.products().find((p) => p.id === r.productId)?.costPrice;
+    return typeof cost === 'number' && Number.isFinite(cost) ? cost : null;
+  }
+
   /** Typing opens the suggestions; editing the text away from the selected supplier clears the filter. */
   onSupplierInput(): void {
     this.supplierDropdownOpen = true;
@@ -489,6 +504,20 @@ export class Returns {
       { header: 'المورد', value: (r) => this.supplierNameOf(r), width: 28 },
       { header: 'المصدر', value: (r) => returnSourceLabel(r.notes) },
       { header: 'الكمية', value: (r) => r.quantity },
+      {
+        header: 'سعر التكلفة',
+        value: (r) => {
+          const cost = this.costPriceOf(r);
+          return cost === null ? '—' : cost;
+        },
+      },
+      {
+        header: 'قيمة التكلفة',
+        value: (r) => {
+          const cost = this.costPriceOf(r);
+          return cost === null ? 0 : round2(cost * r.quantity);
+        },
+      },
       { header: 'الحالة', value: (r) => RETURN_STATUS_LABEL[r.status] },
     ];
     const supplierName = this.selectedSupplierName;
@@ -498,7 +527,7 @@ export class Returns {
     try {
       await this.exporter.excel(`returns-${todayStr()}`, rows, columns, 'المرتجعات', {
         title,
-        totalsColumns: [4],
+        totalsColumns: [4, 6],
       });
       this.toast.success('تم تصدير تقرير المرتجعات');
     } catch (err) {

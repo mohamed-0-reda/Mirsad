@@ -266,6 +266,7 @@ const productToApp = (row: Row): Product => ({
   unit: (row.unit as string) ?? 'قطعة',
   minQuantity: (row.min_stock_alert as number) ?? 0,
   notes: (row.notes as string) ?? '',
+  costPrice: (row.cost_price as number | null) ?? undefined,
   createdAt: (row.created_at as string) ?? '',
   updatedAt: (row.updated_at as string) ?? '',
 });

@@ -36,8 +36,10 @@ export function writeExcel<T>(
   const header = columns.map((c) => c.header);
   const body = rows.map((row) => columns.map((c) => c.value(row)));
   const totalsColumns = options.totalsColumns ?? [];
+  // Totals are rounded to 2 decimals so money totals never carry float noise
+  // (e.g. 2916.42, not 2916.4199999999996); integer totals are unaffected.
   const totals = totalsColumns.map((idx) =>
-    body.reduce((sum, r) => sum + (typeof r[idx] === 'number' ? r[idx] : 0), 0),
+    Math.round(body.reduce((sum, r) => sum + (typeof r[idx] === 'number' ? r[idx] : 0), 0) * 100) / 100,
   );
   const hasTotals = totalsColumns.length > 0;
 

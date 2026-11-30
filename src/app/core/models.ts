@@ -42,6 +42,8 @@ export interface Product {
   unit: string;
   minQuantity: number;
   notes: string;
+  /** Purchase/cost price (سعر التكلفة) from the returns sheet; undefined when unknown. */
+  costPrice?: number;
   createdAt: string;
   updatedAt: string;
 }
