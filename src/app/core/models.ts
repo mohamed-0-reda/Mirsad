@@ -112,6 +112,19 @@ export const RETURN_STATUS_LABEL: Record<ReturnStatus, string> = {
   cancelled: 'ملغي',
 };
 
+/**
+ * Source of a return, derived from the notes prefix written when the return
+ * was recorded ("مرتجع مباشر ..." / "مرتجع مخزن ..." / "مرتجع مباشر + مرتجع مخزن ...").
+ * Returns '—' when the notes carry no source prefix (e.g. manually recorded returns).
+ */
+export const returnSourceLabel = (notes: string): string => {
+  const text = (notes ?? '').trim();
+  if (text.startsWith('مرتجع مباشر + مرتجع مخزن')) return 'مباشر + مخزن';
+  if (text.startsWith('مرتجع مباشر')) return 'مباشر';
+  if (text.startsWith('مرتجع مخزن')) return 'مخزن';
+  return '—';
+};
+
 export interface ReturnRecord {
   id: string;
   productId: string;
