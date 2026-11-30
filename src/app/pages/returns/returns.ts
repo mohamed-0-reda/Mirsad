@@ -2,11 +2,21 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CompaniesService } from '../../core/companies.service';
 import { ExportColumn, ExportService } from '../../core/export.service';
-import { RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel, ReturnStatus } from '../../core/models';
+import { Company, RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel, ReturnStatus } from '../../core/models';
 import { MovementsService } from '../../core/movements.service';
 import { ProductsService } from '../../core/products.service';
 import { errorMessage, todayStr } from '../../core/util';
 import { ToastService } from '../../shared/toasts/toast.service';
+
+/** Arabic-tolerant normalization so partial typing matches supplier names (أ/إ/آ→ا، ى→ي، ة→ه، strip diacritics/tatweel). */
+function normalizeAr(text: string): string {
+  return (text ?? '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .trim();
+}
 
 @Component({
   selector: 'app-returns',
@@ -80,6 +90,41 @@ import { ToastService } from '../../shared/toasts/toast.service';
       <div class="card border-0 shadow-sm">
         <div class="card-body">
           <h5>سجل المرتجعات</h5>
+          <div class="position-relative mb-3" style="max-width: 420px">
+            <label class="form-label">بحث باسم المورد</label>
+            <input
+              class="form-control"
+              [(ngModel)]="supplierQuery"
+              (ngModelChange)="onSupplierInput()"
+              (keydown.enter)="onSupplierEnter()"
+              (focus)="onSupplierFocus()"
+              (blur)="onSupplierBlur()"
+              placeholder="اكتب جزء من اسم المورد…"
+              autocomplete="off"
+            />
+            @if (supplierDropdownOpen && supplierSuggestions.length) {
+              <ul class="list-group position-absolute w-100 shadow" style="z-index: 20; top: 100%">
+                @for (c of supplierSuggestions; track c.id) {
+                  <li class="list-group-item list-group-item-action" (mousedown)="selectSupplier(c.id)">
+                    {{ c.name }}
+                  </li>
+                }
+              </ul>
+            }
+            @if (supplierDropdownOpen && supplierQuery.trim().length >= 2 && !supplierSuggestions.length) {
+              <small class="d-block mt-1 text-muted">لا يوجد مورد بهذا الاسم</small>
+            }
+          </div>
+          @if (selectedSupplierId) {
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <span class="text-muted">
+                عرض {{ filteredReturns.length }} من {{ movements.returns().length }} مرتجع — {{ selectedSupplierName }}
+              </span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearSupplierFilter()">
+                مسح الفلتر
+              </button>
+            </div>
+          }
           <div class="table-responsive">
             <table class="table align-middle">
               <thead>
@@ -93,7 +138,7 @@ import { ToastService } from '../../shared/toasts/toast.service';
                 </tr>
               </thead>
               <tbody>
-                @for (x of movements.returns(); track x.id) {
+                @for (x of filteredReturns; track x.id) {
                   <tr>
                     <td>{{ x.date }}</td>
                     <td>{{ x.productName }}</td>
@@ -113,7 +158,9 @@ import { ToastService } from '../../shared/toasts/toast.service';
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="6" class="text-center text-muted">لا توجد مرتجعات</td>
+                    <td colspan="6" class="text-center text-muted">
+                      {{ selectedSupplierId ? 'لا توجد مرتجعات لهذا المورد' : 'لا توجد مرتجعات' }}
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -140,6 +187,9 @@ export class Returns {
   notes = '';
   readonly error = signal('');
   readonly message = signal('');
+  supplierQuery = '';
+  selectedSupplierId = '';
+  supplierDropdownOpen = false;
 
   /** Batch rows narrowed by the typed barcode (exact match first, then contains). */
   get filteredBatchRows() {
@@ -182,6 +232,86 @@ export class Returns {
     if (rows.length) this.batchId = rows[0].batch.id;
   }
 
+  /** Suppliers whose normalized name contains the typed text (from 2 characters). */
+  get supplierSuggestions(): Company[] {
+    const q = normalizeAr(this.supplierQuery);
+    if (q.length < 2) return [];
+    return this.companies.companies().filter((c) => normalizeAr(c.name).includes(q)).slice(0, 8);
+  }
+
+  get selectedSupplierName(): string {
+    return this.selectedSupplierId ? this.companies.nameOf(this.selectedSupplierId) : '';
+  }
+
+  /** Returns narrowed to the selected supplier; all returns when no filter is active. */
+  get filteredReturns(): ReturnRecord[] {
+    const all = this.movements.returns();
+    if (!this.selectedSupplierId) return all;
+    const byProduct = new Map(this.products.products().map((p) => [p.id, p.companyId]));
+    return all.filter((r) => this.supplierIdOf(r, byProduct) === this.selectedSupplierId);
+  }
+
+  /**
+   * Supplier of a return: via its product (company_id is null on the imported
+   * records), falling back to the "المورد:" name written in the notes.
+   */
+  supplierIdOf(r: ReturnRecord, byProduct?: Map<string, string>): string {
+    const companyId =
+      (byProduct ? byProduct.get(r.productId) : this.products.products().find((p) => p.id === r.productId)?.companyId) ||
+      r.companyId ||
+      '';
+    if (companyId && this.companies.companies().some((c) => c.id === companyId)) return companyId;
+    const name = (/المورد:\s*([^|]+)/.exec(r.notes ?? '')?.[1] ?? '').trim();
+    if (name) {
+      const q = normalizeAr(name);
+      const byName = this.companies.companies().find((c) => normalizeAr(c.name) === q);
+      if (byName) return byName.id;
+    }
+    return '';
+  }
+
+  supplierNameOf(r: ReturnRecord): string {
+    const id = this.supplierIdOf(r);
+    return id ? this.companies.nameOf(id) : '—';
+  }
+
+  /** Typing opens the suggestions; editing the text away from the selected supplier clears the filter. */
+  onSupplierInput(): void {
+    this.supplierDropdownOpen = true;
+    if (this.selectedSupplierId && normalizeAr(this.supplierQuery) !== normalizeAr(this.selectedSupplierName)) {
+      this.selectedSupplierId = '';
+    }
+  }
+
+  onSupplierFocus(): void {
+    this.supplierDropdownOpen = true;
+  }
+
+  /** Close after a beat so a mousedown on a suggestion lands before the dropdown hides. */
+  onSupplierBlur(): void {
+    setTimeout(() => (this.supplierDropdownOpen = false), 150);
+  }
+
+  /** Enter with exactly one match selects it. */
+  onSupplierEnter(): void {
+    const list = this.supplierSuggestions;
+    if (list.length === 1) this.selectSupplier(list[0].id);
+  }
+
+  selectSupplier(id: string): void {
+    const company = this.companies.companies().find((c) => c.id === id);
+    if (!company) return;
+    this.selectedSupplierId = id;
+    this.supplierQuery = company.name;
+    this.supplierDropdownOpen = false;
+  }
+
+  clearSupplierFilter(): void {
+    this.selectedSupplierId = '';
+    this.supplierQuery = '';
+    this.supplierDropdownOpen = false;
+  }
+
   async save() {
     this.error.set('');
     this.message.set('');
@@ -214,7 +344,7 @@ export class Returns {
   }
 
   async exportReturns(): Promise<void> {
-    const rows = this.movements.returns();
+    const rows = this.filteredReturns;
     if (!rows.length) {
       this.toast.warning('لا توجد بيانات للتصدير');
       return;
@@ -222,14 +352,15 @@ export class Returns {
     const columns: ExportColumn<ReturnRecord>[] = [
       { header: 'التاريخ', value: (r) => r.date },
       { header: 'المنتج', value: (r) => r.productName, width: 34 },
-      { header: 'المورد', value: (r) => this.companies.nameOf(r.companyId), width: 28 },
+      { header: 'المورد', value: (r) => this.supplierNameOf(r), width: 28 },
       { header: 'المصدر', value: (r) => returnSourceLabel(r.notes) },
       { header: 'الكمية', value: (r) => r.quantity },
       { header: 'الحالة', value: (r) => RETURN_STATUS_LABEL[r.status] },
     ];
+    const supplierName = this.selectedSupplierName;
     try {
       await this.exporter.excel(`returns-${todayStr()}`, rows, columns, 'المرتجعات', {
-        title: 'تقرير المرتجعات',
+        title: supplierName ? `تقرير المرتجعات — ${supplierName}` : 'تقرير المرتجعات',
         totalsColumns: [4],
       });
       this.toast.success('تم تصدير تقرير المرتجعات');
