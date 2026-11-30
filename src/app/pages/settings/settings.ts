@@ -55,7 +55,7 @@ import { CelebrationService } from '../../shared/celebration/celebration.service
     </section>
   `,
   styles: `
-    .settings-card { background: linear-gradient(150deg, #2e231b 0%, #261c15 55%, #221910 100%); border: 1px solid rgba(196, 154, 85, 0.24); color: var(--text); }
+    .settings-card { background: linear-gradient(150deg, #3b2c1d 0%, #2b1f15 55%, #241a11 100%); border: 1px solid rgba(196, 154, 85, 0.42); color: var(--text); }
     .settings-card .card-header { color: var(--text); border-color: var(--border); }
     .settings-card .form-label { color: var(--muted); }
     .security-note { color: var(--muted); margin-bottom: 1.1rem; }
