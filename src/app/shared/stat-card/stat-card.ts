@@ -38,32 +38,33 @@ function parseValue(raw: string | number): { target: number; decimals: number } 
       display: flex;
       align-items: center;
       gap: 1rem;
-      background: var(--surface-1, #261d17);
-      border-radius: 0.9rem;
-      padding: 1.1rem 1.25rem;
+      background: linear-gradient(150deg, #32261c 0%, #241a14 100%);
+      border-radius: 1.25rem;
+      padding: 1.15rem 1.35rem;
       height: 100%;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-      border: 1px solid var(--border, #49382b);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.28), 0 22px 48px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 235, 200, 0.05);
+      border: 1px solid rgba(196, 154, 85, 0.28);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
     .stat-card.clickable {
       cursor: pointer;
     }
     .stat-card.clickable:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      transform: translateY(-3px);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 38px rgba(0, 0, 0, 0.34), 0 30px 60px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 235, 200, 0.05);
     }
     .stat-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 0.9rem;
+      width: 54px;
+      height: 54px;
+      border-radius: 1rem;
       display: grid;
       place-items: center;
       font-size: 1.5rem;
       flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(196, 154, 85, 0.18);
     }
     .stat-value {
-      font-size: 1.5rem;
+      font-size: 1.75rem;
       font-weight: 800;
       line-height: 1.2;
       color: #f6ead8;
@@ -85,9 +86,9 @@ function parseValue(raw: string | number): { target: number; decimals: number } 
     .tone-muted { background: #2b211a; color: #b8a590; }
     /* Subtle gold flash when a value changes on auto-refresh. */
     @keyframes stat-flash {
-      0% { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 0 rgba(196, 154, 85, 0); }
-      35% { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 3px rgba(196, 154, 85, 0.35); }
-      100% { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 0 rgba(196, 154, 85, 0); }
+      0% { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.28), 0 0 0 0 rgba(196, 154, 85, 0); }
+      35% { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.28), 0 0 0 3px rgba(196, 154, 85, 0.35); }
+      100% { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.28), 0 0 0 0 rgba(196, 154, 85, 0); }
     }
     .stat-card.flash { animation: stat-flash 0.65s ease-out; }
   `,

@@ -3,10 +3,11 @@
   align-items: center;
   gap: 1rem;
   padding: 1rem 1.25rem;
-  border-radius: 0.9rem;
+  border-radius: 1.25rem;
   background: #3b2d1d;
   border: 1px solid #705633;
   margin-bottom: 1.25rem;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), 0 22px 48px rgba(0, 0, 0, 0.16);
 }
 
 .alert-banner.banner-danger {

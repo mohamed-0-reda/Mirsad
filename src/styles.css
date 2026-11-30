@@ -926,3 +926,137 @@ a:hover { color: #edc982; }
 }
 .row-warning td { animation: expiry-pulse-soft 2.8s ease-in-out infinite; }
 .row-critical td { animation: expiry-pulse-strong 2.1s ease-in-out infinite; }
+
+/* ===== Premium card language — one consistent look for every card =====
+   A single source of truth for all cards (this section sits last, so it wins
+   over the older layered theme blocks above, and over Bootstrap's `border-0`
+   / `shadow-sm` utilities used on card markup — hence !important).
+   Look: polished dark-glass / warm leather — refined 20px radius, a warm gold
+   hairline border, soft layered shadows, a whisper of gold along the top edge,
+   generous breathing room. Gold/coffee/vanilla only. No other colors.
+   Deliberately NOT touched here: splash screen, confetti z-index (2100),
+   gold-dust canvas z-index (1), the "إنجاز اليوم" ring geometry, the live-dot
+   pulse keyframes, and the Returns slide-control sizing. */
+:root {
+  --card-radius: 1.25rem;
+  --card-border: rgba(196, 154, 85, 0.24);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.28), 0 22px 48px rgba(0, 0, 0, 0.16);
+  --card-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 38px rgba(0, 0, 0, 0.34), 0 30px 60px rgba(0, 0, 0, 0.2);
+}
+
+.card {
+  position: relative;
+  background: linear-gradient(150deg, #2e231b 0%, #261c15 55%, #221910 100%) !important;
+  border: 1px solid var(--card-border) !important;
+  border-radius: var(--card-radius) !important;
+  box-shadow: var(--card-shadow), inset 0 1px 0 rgba(255, 235, 200, 0.05) !important;
+}
+
+/* Restrained gold accent: a thin line along the top edge, fading at the sides. */
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 1.5rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(196, 154, 85, 0.55), transparent);
+  pointer-events: none;
+}
+
+.card-header {
+  padding: 1rem 1.5rem !important;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #f6ead8 !important;
+  background: rgba(196, 154, 85, 0.05) !important;
+  border-bottom: 1px solid rgba(196, 154, 85, 0.16) !important;
+  border-radius: calc(var(--card-radius) - 1px) calc(var(--card-radius) - 1px) 0 0 !important;
+}
+
+.card-footer {
+  padding: 0.9rem 1.5rem !important;
+  color: #d8c5aa !important;
+  background: rgba(196, 154, 85, 0.04) !important;
+  border-top: 1px solid rgba(196, 154, 85, 0.14) !important;
+  border-radius: 0 0 calc(var(--card-radius) - 1px) calc(var(--card-radius) - 1px) !important;
+}
+
+.card-body {
+  padding: 1.35rem 1.5rem !important;
+}
+
+/* Dashboard stat cards — same language, kept in sync with the component's
+   own inline styles in stat-card.ts (the !important rules here win). */
+.stat-card {
+  background: linear-gradient(150deg, #32261c 0%, #241a14 100%) !important;
+  border: 1px solid rgba(196, 154, 85, 0.28) !important;
+  border-radius: var(--card-radius) !important;
+  box-shadow: var(--card-shadow), inset 0 1px 0 rgba(255, 235, 200, 0.05) !important;
+}
+
+.stat-icon {
+  border-radius: 1rem !important;
+  box-shadow: inset 0 0 0 1px rgba(196, 154, 85, 0.18);
+}
+
+.stat-value {
+  font-size: 1.75rem !important;
+}
+
+/* Modals, banners and inner panels follow the same card language. */
+.modal-content {
+  background: linear-gradient(150deg, #2b211a 0%, #241a14 100%) !important;
+  border: 1px solid rgba(196, 154, 85, 0.28) !important;
+  border-radius: 1.25rem !important;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 235, 200, 0.05) !important;
+}
+
+.alert-banner {
+  border-radius: var(--card-radius) !important;
+  border: 1px solid rgba(196, 154, 85, 0.35) !important;
+  box-shadow: var(--card-shadow) !important;
+}
+
+.login-card {
+  border: 1px solid rgba(196, 154, 85, 0.32) !important;
+  box-shadow: 0 35px 100px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 235, 200, 0.06) !important;
+}
+
+.batch-section,
+.policy-box {
+  border: 1px solid rgba(196, 154, 85, 0.22) !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 235, 200, 0.04) !important;
+}
+
+.picked {
+  border: 1px solid rgba(196, 154, 85, 0.4) !important;
+  border-radius: 1rem !important;
+}
+
+.toast-item {
+  border-radius: 1rem !important;
+  border: 1px solid rgba(196, 154, 85, 0.25) !important;
+}
+
+/* Card language on phones: same look, slightly tighter padding, no overflow. */
+@media (max-width: 575.98px) {
+  .card-body {
+    padding: 1.1rem 1.25rem !important;
+  }
+  .card::before {
+    inset-inline: 1rem;
+  }
+  .card-header {
+    padding: 0.9rem 1.25rem !important;
+  }
+  .stat-card {
+    padding: 1rem 1.15rem !important;
+  }
+  .stat-icon {
+    width: 46px !important;
+    height: 46px !important;
+    font-size: 1.35rem !important;
+  }
+}

@@ -17,7 +17,7 @@
 
 .batch-section {
   border: 1px solid var(--border);
-  border-radius: 0.8rem;
+  border-radius: 1rem;
   padding: 1rem 1.1rem;
   background: #2b211a;
 }
@@ -35,7 +35,7 @@
   padding: 0.7rem 0.9rem;
   border: 1px solid rgba(var(--brand-rgb), 0.35);
   background: var(--brand-soft);
-  border-radius: 0.8rem;
+  border-radius: 1rem;
 }
 
 .picked-icon {
