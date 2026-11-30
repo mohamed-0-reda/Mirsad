@@ -71,9 +71,16 @@
   }
 }
 
-/* "إنجاز اليوم" strip: today's recorded returns vs the daily goal. */
+/* "إنجاز اليوم" strip: today's recorded returns vs the daily goal.
+   NOTE: flex-direction: row is REQUIRED here, not the flex default.
+   .today-strip is also a Bootstrap .card, and .card sets
+   flex-direction: column — without this rule the strip laid out as a
+   column, so .today-progress (flex: 1 1 160px) took its 160px basis as
+   HEIGHT and rendered as a big solid dark vertical oval between the title
+   and "0 / 50", while the ring itself was fine. */
 .today-strip {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;

@@ -1083,18 +1083,21 @@ a:hover { color: #edc982; }
    gold dust and the Returns slide control are not touched. */
 @media (max-width: 991.98px) {
   .table-responsive {
-    max-height: min(72vh, 760px);
+    /* Bounded scroll: the horizontal scrollbar sits at the bottom of this
+       box instead of below hundreds of rows. 62vh (was 72vh) keeps that
+       edge — and the scrollbar — closer to the table top on phones. */
+    max-height: min(62vh, 640px);
     overflow: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     border-radius: 1rem;
   }
   .table-responsive::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
   }
   .table-responsive::-webkit-scrollbar-thumb {
-    background: #72583c;
+    background: #8b622d;
     border-radius: 8px;
   }
   .table-responsive::-webkit-scrollbar-track {
@@ -1103,6 +1106,8 @@ a:hover { color: #edc982; }
   .table-responsive .table {
     width: max-content;
     min-width: 100%;
+    /* Slightly smaller text so more columns fit in the initial view. */
+    font-size: 0.86rem;
   }
   /* Sticky header: column labels stay visible while scrolling long tables. */
   .table-responsive .table thead th {
@@ -1113,7 +1118,11 @@ a:hover { color: #edc982; }
   }
   /* Sticky action column: the last column is pinned to the inline-end edge
      (left edge in RTL) with a divider shadow, so its buttons are always
-     reachable. The header corner sits above the body cells. */
+     reachable. It is deliberately COMPACT on mobile: the old uncapped
+     column (two text buttons side by side, ~300px wide) covered the column
+     before it — dates were cut to "-11-28", usernames to their last two
+     letters, policy badges to "لا تقبل المـ…". The column is now capped
+     and its buttons stack instead of sitting side by side. */
   .table-responsive .table th:last-child,
   .table-responsive .table td:last-child {
     position: sticky;
@@ -1121,15 +1130,42 @@ a:hover { color: #edc982; }
     z-index: 3;
     background: #2b211a;
     box-shadow: 8px 0 12px -8px rgba(0, 0, 0, 0.55);
+    max-width: 128px;
+    min-width: 0;
   }
   .table-responsive .table thead th:last-child {
     z-index: 4;
     background: #30241c;
   }
+  /* Text action buttons (Returns, Employees): stack vertically, full width,
+     smaller — so the sticky column stays ~110px instead of ~300px.
+     :not([colspan]) keeps empty-state rows untouched. */
+  .table-responsive .table td:last-child:not([colspan]) .btn:not(.btn-icon-sm) {
+    display: block;
+    width: auto;
+    margin: 2px 0;
+    padding: 0.32rem 0.45rem;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    white-space: normal;
+    text-align: center;
+  }
+  /* Icon action buttons (Products, Expiry, Suppliers): wrap into two rows
+     inside the capped column, slightly smaller. */
+  .table-responsive .table td:last-child:not([colspan]) .d-flex {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .table-responsive .table td:last-child:not([colspan]) .btn-icon-sm {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    font-size: 0.85rem;
+  }
   /* Tighter cells, no squeezing, no mid-word breaks (e.g. usernames). */
   .table-responsive .table th,
   .table-responsive .table td {
-    padding: 0.55rem 0.7rem;
+    padding: 0.45rem 0.55rem;
     overflow-wrap: normal;
     word-break: normal;
   }
