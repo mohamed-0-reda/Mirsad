@@ -17,6 +17,7 @@ import { PRODUCT_CATEGORIES, PRODUCT_UNITS } from '../../core/models';
 import { BatchInput, ProductInput, ProductRow, ProductsService } from '../../core/products.service';
 import { errorMessage, normalizeAr, paginate, SEVERITY_META, todayStr } from '../../core/util';
 import { DialogService } from '../../shared/confirm-host/dialog.service';
+import { CelebrationService } from '../../shared/celebration/celebration.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
 import { ModalComponent } from '../../shared/modal/modal';
 import { PageHeaderComponent } from '../../shared/page-header/page-header';
@@ -79,6 +80,7 @@ export class Products {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(DialogService);
+  private readonly celebration = inject(CelebrationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly exporter = inject(ExportService);
 
@@ -307,6 +309,7 @@ export class Products {
         await this.products.addProduct(this.model, this.batch);
         this.toast.success('تمت إضافة المنتج');
       }
+      this.celebration.celebrate();
       this.formOpen.set(false);
     } catch (err) {
       this.toast.error(errorMessage(err));
@@ -354,6 +357,7 @@ export class Products {
     try {
       await this.products.addBatch(product.id, this.batch);
       this.toast.success('تمت إضافة الدفعة');
+      this.celebration.celebrate();
       this.batchOpen.set(false);
     } catch (err) {
       this.toast.error(errorMessage(err));

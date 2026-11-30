@@ -69,3 +69,76 @@
     flex-wrap: wrap;
   }
 }
+
+/* "إنجاز اليوم" strip: today's recorded returns vs the daily goal. */
+.today-strip {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1.25rem;
+}
+.today-ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+}
+.ring-svg {
+  width: 72px;
+  height: 72px;
+  transform: rotate(-90deg);
+}
+.ring-track {
+  fill: none;
+  stroke: #3a2c20;
+  stroke-width: 7;
+}
+.ring-fill {
+  fill: none;
+  stroke: #c49a55;
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s ease;
+}
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #f6ead8;
+}
+.today-text {
+  min-width: 0;
+}
+.today-label {
+  font-weight: 800;
+  color: #f6ead8;
+}
+.today-hint {
+  font-size: 0.82rem;
+  color: #b8a590;
+}
+.today-progress {
+  flex: 1 1 160px;
+  min-width: 120px;
+  height: 8px;
+  border-radius: 99px;
+  background: #3a2c20;
+  overflow: hidden;
+}
+.today-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #b58a43, #c49a55);
+  transition: width 0.8s ease;
+}
+.today-count {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #e6c887;
+  white-space: nowrap;
+}

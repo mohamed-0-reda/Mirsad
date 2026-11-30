@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
@@ -68,6 +68,19 @@ export class Shell {
   readonly menuOpen = signal(false);
   readonly alertsOpen = signal(false);
   globalQuery = '';
+
+  /** Live clock (HH:MM:SS + date), ticking every second. */
+  readonly now = signal(new Date());
+  readonly timeStr = computed(() => this.now().toLocaleTimeString('ar-EG', { hour12: false }));
+  readonly dateStr = computed(() =>
+    this.now().toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' }),
+  );
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    const timer = window.setInterval(() => this.now.set(new Date()), 1000);
+    destroyRef.onDestroy(() => window.clearInterval(timer));
+  }
 
   /** Only the entries the current user is allowed to open. */
   readonly sections = computed<NavSection[]>(() =>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ActivityService } from '../../core/activity.service';
 import { AuthService } from '../../core/auth.service';
@@ -7,10 +7,11 @@ import { Severity } from '../../core/models';
 import { MovementsService } from '../../core/movements.service';
 import { ProductsService } from '../../core/products.service';
 import { SettingsService } from '../../core/settings.service';
-import { monthStartStr, SEVERITY_META, sum } from '../../core/util';
+import { monthStartStr, SEVERITY_META, sum, todayStr } from '../../core/util';
 import { BarChartComponent, BarDatum } from '../../shared/charts/bar-chart';
 import { DonutChartComponent, DonutSegment } from '../../shared/charts/donut-chart';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
+import { GoldDustComponent } from '../../shared/gold-dust/gold-dust';
 import { PageHeaderComponent } from '../../shared/page-header/page-header';
 import { DayPipe, NumPipe, WhenPipe } from '../../shared/pipes';
 import { SeverityBadgeComponent } from '../../shared/severity-badge/severity-badge';
@@ -28,6 +29,13 @@ const SEVERITY_COLORS: Record<Severity, string> = {
   ok: '#f1e4d1',
 };
 
+/** Daily goal for the "إنجاز اليوم" ring (returns recorded per day). */
+const DAILY_RETURNS_GOAL = 50;
+/** Circumference of the today-ring (r = 30). */
+const RING_CIRCUMFERENCE = 2 * Math.PI * 30;
+/** How often the dashboard re-reads data so the numbers move on their own. */
+const AUTO_REFRESH_MS = 30_000;
+
 @Component({
   selector: 'app-dashboard',
   imports: [
@@ -35,6 +43,7 @@ const SEVERITY_COLORS: Record<Severity, string> = {
     BarChartComponent,
     DonutChartComponent,
     EmptyStateComponent,
+    GoldDustComponent,
     PageHeaderComponent,
     SeverityBadgeComponent,
     StatCardComponent,
@@ -51,8 +60,22 @@ export class Dashboard {
   private readonly companies = inject(CompaniesService);
   private readonly movements = inject(MovementsService);
   private readonly activity = inject(ActivityService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
   readonly settings = inject(SettingsService);
+
+  constructor() {
+    // Auto-refresh: re-read products, movements and activity every 30s so the
+    // numbers (and the live activity feed) move on their own as colleagues
+    // work. The count-up animation is first-load only — refreshes set values
+    // instantly and flash the changed stat cards instead.
+    const timer = window.setInterval(() => {
+      void this.productsService.reload();
+      void this.movements.reload();
+      void this.activity.reload();
+    }, AUTO_REFRESH_MS);
+    this.destroyRef.onDestroy(() => window.clearInterval(timer));
+  }
 
   readonly rows = this.productsService.rows;
   readonly batchRows = this.productsService.batchRows;
@@ -123,6 +146,19 @@ export class Dashboard {
   readonly recentActivity = computed(() => this.activity.activity().slice(0, 8));
   readonly isEmpty = computed(() => this.rows().length === 0);
   readonly currency = computed(() => this.settings.settings().currency);
+
+  /** Returns recorded today (any status) — the "إنجاز اليوم" ring. */
+  readonly returnsToday = computed(() =>
+    this.movements.returns().filter((r) => r.date === todayStr()).length,
+  );
+  readonly dailyReturnsGoal = DAILY_RETURNS_GOAL;
+  readonly todayProgressPct = computed(() =>
+    Math.min(100, (this.returnsToday() / DAILY_RETURNS_GOAL) * 100),
+  );
+  readonly todayRingOffset = computed(
+    () => RING_CIRCUMFERENCE * (1 - Math.min(1, this.returnsToday() / DAILY_RETURNS_GOAL)),
+  );
+  readonly ringCircumference = RING_CIRCUMFERENCE;
 
   companyName(id: string): string {
     return this.companies.nameOf(id);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 export interface DonutSegment {
   label: string;
@@ -12,7 +12,7 @@ export interface DonutSegment {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="donut-wrap">
-      <svg viewBox="0 0 120 120" class="donut" role="img" [attr.aria-label]="caption()">
+      <svg viewBox="0 0 120 120" class="donut" [class.drawn]="drawn()" role="img" [attr.aria-label]="caption()">
         <g transform="rotate(-90 60 60)">
           <circle cx="60" cy="60" r="46" fill="none" stroke="#3a2c21" stroke-width="16" pathLength="100" />
           @for (s of arcs(); track s.label) {
@@ -22,10 +22,11 @@ export interface DonutSegment {
                 cy="60"
                 r="46"
                 fill="none"
+                class="donut-arc"
                 [attr.stroke]="s.color"
                 stroke-width="16"
                 pathLength="100"
-                [attr.stroke-dasharray]="s.len + ' ' + (100 - s.len)"
+                [style.stroke-dasharray]="drawn() ? s.len + ' ' + (100 - s.len) : '0 100'"
                 [attr.stroke-dashoffset]="-s.offset"
               />
             }
@@ -59,6 +60,21 @@ export interface DonutSegment {
       width: 170px;
       height: 170px;
       flex-shrink: 0;
+    }
+    /* Draw-in: arcs grow from 0 to their length on first paint (and gently
+       re-draw when the data changes). Reduced-motion users get the final
+       state instantly via the global transition-duration override. */
+    .donut-arc {
+      transition: stroke-dasharray 0.9s ease-out;
+    }
+    .donut-total,
+    .donut-caption {
+      opacity: 0;
+      transition: opacity 0.6s ease 0.25s;
+    }
+    .donut.drawn .donut-total,
+    .donut.drawn .donut-caption {
+      opacity: 1;
     }
     .donut-total {
       font-size: 22px;
@@ -112,6 +128,15 @@ export interface DonutSegment {
 export class DonutChartComponent {
   readonly segments = input.required<DonutSegment[]>();
   readonly caption = input('');
+
+  /** Flips true right after the first paint so the arcs draw themselves in. */
+  readonly drawn = signal(false);
+
+  constructor() {
+    afterNextRender(() => {
+      requestAnimationFrame(() => this.drawn.set(true));
+    });
+  }
 
   readonly total = computed(() => this.segments().reduce((t, s) => t + s.value, 0));
 

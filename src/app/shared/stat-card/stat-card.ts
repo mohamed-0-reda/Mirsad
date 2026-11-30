@@ -1,16 +1,31 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { num } from '../../core/util';
+
+const COUNTUP_MS = 750;
+const FLASH_MS = 650;
+
+/** Parses a stat value (number, or pipe-formatted string like "1,356" / "58,612.90"). */
+function parseValue(raw: string | number): { target: number; decimals: number } | null {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? { target: raw, decimals: 0 } : null;
+  const cleaned = String(raw ?? '').replace(/[,\s]/g, '');
+  if (cleaned === '') return null;
+  const target = Number(cleaned);
+  if (!Number.isFinite(target)) return null;
+  const decimals = cleaned.includes('.') ? cleaned.split('.')[1].length : 0;
+  return { target, decimals };
+}
 
 @Component({
   selector: 'app-stat-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stat-card" [class.clickable]="!!link()" (click)="go()">
+    <div class="stat-card" [class.clickable]="!!link()" [class.flash]="flash()" (click)="go()">
       <div class="stat-icon" [class]="'tone-' + tone()">
         <i class="bi" [class]="icon()"></i>
       </div>
       <div class="stat-body">
-        <div class="stat-value">{{ value() }}</div>
+        <div class="stat-value">{{ displayValue() }}</div>
         <div class="stat-label">{{ label() }}</div>
         @if (hint()) {
           <div class="stat-hint">{{ hint() }}</div>
@@ -68,10 +83,18 @@ import { Router } from '@angular/router';
     .tone-success { background: #2e2118; color: #f1e4d1; }
     .tone-info { background: #3a2c20; color: #e6c887; }
     .tone-muted { background: #2b211a; color: #b8a590; }
+    /* Subtle gold flash when a value changes on auto-refresh. */
+    @keyframes stat-flash {
+      0% { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 0 rgba(196, 154, 85, 0); }
+      35% { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 3px rgba(196, 154, 85, 0.35); }
+      100% { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 0 rgba(196, 154, 85, 0); }
+    }
+    .stat-card.flash { animation: stat-flash 0.65s ease-out; }
   `,
 })
 export class StatCardComponent {
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly label = input.required<string>();
   readonly value = input.required<string | number>();
@@ -79,6 +102,66 @@ export class StatCardComponent {
   readonly tone = input<'brand' | 'danger' | 'warning' | 'success' | 'info' | 'muted'>('brand');
   readonly hint = input('');
   readonly link = input('');
+
+  /** Animated display value: counts up from 0 on first load only. */
+  readonly displayValue = signal('');
+  readonly flash = signal(false);
+  private animated = false;
+  private prevTarget: number | null = null;
+  private raf = 0;
+  private flashTimer: number | undefined;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      cancelAnimationFrame(this.raf);
+      window.clearTimeout(this.flashTimer);
+    });
+    effect(() => {
+      const parsed = parseValue(this.value());
+      if (!parsed) {
+        this.displayValue.set(String(this.value() ?? ''));
+        return;
+      }
+      const { target, decimals } = parsed;
+      if (!this.animated) {
+        // A 0 target on first paint means "not loaded yet" — show 0 and wait
+        // for the real value instead of burning the one count-up on it.
+        if (target === 0) {
+          this.displayValue.set(num(0, decimals));
+          return;
+        }
+        this.animated = true;
+        this.prevTarget = target;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          this.displayValue.set(num(target, decimals));
+          return;
+        }
+        this.animateTo(target, decimals);
+        return;
+      }
+      // Later changes (e.g. auto-refresh): set instantly, flash on change.
+      this.displayValue.set(num(target, decimals));
+      if (this.prevTarget !== null && target !== this.prevTarget) {
+        this.flash.set(true);
+        window.clearTimeout(this.flashTimer);
+        this.flashTimer = window.setTimeout(() => this.flash.set(false), FLASH_MS);
+      }
+      this.prevTarget = target;
+    });
+  }
+
+  private animateTo(target: number, decimals: number): void {
+    cancelAnimationFrame(this.raf);
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / COUNTUP_MS);
+      const eased = 1 - Math.pow(1 - p, 3);
+      this.displayValue.set(num(Math.round(target * eased * 100) / 100, decimals));
+      if (p < 1) this.raf = requestAnimationFrame(tick);
+      else this.displayValue.set(num(target, decimals));
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
 
   go(): void {
     if (this.link()) this.router.navigateByUrl(this.link());

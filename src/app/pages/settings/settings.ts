@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { SettingsService } from '../../core/settings.service';
 import { AppSettings } from '../../core/models';
+import { CelebrationService } from '../../shared/celebration/celebration.service';
 
 @Component({
   selector: 'app-settings',
@@ -21,6 +22,15 @@ import { AppSettings } from '../../core/models';
             <div class="col-md-3"><label class="form-label">تنبيه قبل انتهاء الصلاحية (أيام)</label><input class="form-control" type="number" min="1" [(ngModel)]="model.warningDays"></div>
             <div class="col-md-3"><label class="form-label">الحالة الحرجة قبل الانتهاء (أيام)</label><input class="form-control" type="number" min="0" [(ngModel)]="model.criticalDays"></div>
             <div class="col-md-3"><label class="form-label">العملة</label><input class="form-control" [(ngModel)]="model.currency"></div>
+          </div>
+          <div class="row g-3 mt-1">
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="soundToggle" [checked]="celebration.soundEnabled()" (change)="onSoundToggle($event)">
+                <label class="form-check-label" for="soundToggle">صوت النجاح</label>
+                <div class="form-text">صوت قصير عند حفظ مرتجع أو منتج بنجاح — يُطبَّق فوراً على هذا الجهاز</div>
+              </div>
+            </div>
           </div>
           <button class="btn btn-primary mt-3" (click)="saveSettings()"><i class="bi bi-check2 me-1"></i> حفظ الإعدادات</button>
           @if (settingsError()) { <p class="feedback error mt-3">{{settingsError()}}</p> }
@@ -57,6 +67,7 @@ import { AppSettings } from '../../core/models';
 export class Settings {
   private readonly auth = inject(AuthService);
   readonly service = inject(SettingsService);
+  readonly celebration = inject(CelebrationService);
   model: AppSettings = { ...this.service.settings() };
   currentPassword = '';
   newPassword = '';
@@ -73,6 +84,11 @@ export class Settings {
       await this.service.save({ ...this.model, warningDays: Number(this.model.warningDays), criticalDays: Number(this.model.criticalDays) });
       this.settingsMessage.set('تم حفظ الإعدادات بنجاح');
     } catch (e) { this.settingsError.set(e instanceof Error ? e.message : 'حدث خطأ أثناء الحفظ'); }
+  }
+
+  /** Applies immediately (per-device preference, stored locally). */
+  onSoundToggle(event: Event): void {
+    this.celebration.setSoundEnabled((event.target as HTMLInputElement).checked);
   }
 
   async changePassword(): Promise<void> {

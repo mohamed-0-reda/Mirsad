@@ -1,3 +1,4 @@
+<app-gold-dust />
 <app-page-header
   icon="bi-grid-1x2-fill"
   title="لوحة التحكم"
@@ -114,6 +115,33 @@
     </div>
   </div>
 
+  <div class="card today-strip mb-4">
+    <div class="today-ring">
+      <svg viewBox="0 0 72 72" class="ring-svg" role="img" aria-label="إنجاز اليوم">
+        <circle cx="36" cy="36" r="30" class="ring-track" />
+        <circle
+          cx="36"
+          cy="36"
+          r="30"
+          class="ring-fill"
+          [attr.stroke-dasharray]="ringCircumference"
+          [attr.stroke-dashoffset]="todayRingOffset()"
+        />
+      </svg>
+      <div class="ring-center">
+        <strong>{{ returnsToday() }}</strong>
+      </div>
+    </div>
+    <div class="today-text">
+      <div class="today-label">إنجاز اليوم</div>
+      <div class="today-hint">مرتجعات مسجلة اليوم — الهدف {{ dailyReturnsGoal }} مرتجع</div>
+    </div>
+    <div class="today-progress" role="progressbar" [attr.aria-valuenow]="returnsToday()" [attr.aria-valuemax]="dailyReturnsGoal">
+      <i [style.width.%]="todayProgressPct()"></i>
+    </div>
+    <div class="today-count">{{ returnsToday() }} / {{ dailyReturnsGoal }}</div>
+  </div>
+
   <h2 class="section-title"><i class="bi bi-pie-chart-fill me-2"></i>تحليل الصلاحية</h2>
   <div class="row g-3 mb-4">
     <div class="col-lg-5">
@@ -157,7 +185,7 @@
             </thead>
             <tbody>
               @for (r of nearestExpiry(); track r.batch.id) {
-                <tr>
+                <tr [class]="'row-' + r.severity">
                   <td>
                     <div class="cell-title">{{ r.product.name }}</div>
                     <div class="cell-sub">{{ r.companyName }}</div>
@@ -226,7 +254,7 @@
   <div class="row g-3">
     <div class="col-xl-7">
       <div class="card h-100">
-        <div class="card-header"><i class="bi bi-activity me-2 text-primary"></i>آخر الحركات</div>
+        <div class="card-header"><i class="bi bi-activity me-2 text-primary"></i>آخر النشاطات <span class="live-dot" title="يتحدث تلقائياً"></span></div>
         <ul class="list-group list-group-flush activity-list">
           @for (a of recentActivity(); track a.id) {
             <li class="list-group-item d-flex justify-content-between align-items-start gap-3">

@@ -6,6 +6,7 @@ import { Company, RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel, ReturnSt
 import { MovementsService } from '../../core/movements.service';
 import { ProductsService } from '../../core/products.service';
 import { errorMessage, todayStr } from '../../core/util';
+import { CelebrationService } from '../../shared/celebration/celebration.service';
 import { ToastService } from '../../shared/toasts/toast.service';
 
 /** Arabic-tolerant normalization so partial typing matches supplier names (أ/إ/آ→ا، ى→ي، ة→ه، strip diacritics/tatweel). */
@@ -274,6 +275,7 @@ export class Returns {
   readonly companies = inject(CompaniesService);
   private readonly exporter = inject(ExportService);
   private readonly toast = inject(ToastService);
+  private readonly celebration = inject(CelebrationService);
   readonly statusLabel = RETURN_STATUS_LABEL;
   readonly sourceLabel = returnSourceLabel;
   batchId = '';
@@ -475,6 +477,7 @@ export class Returns {
         notes: this.notes,
       });
       this.message.set('تم تسجيل المرتجع وخصم الكمية من المخزون');
+      this.celebration.celebrate();
       this.batchId = '';
       this.barcodeQuery = '';
       this.quantity = 1;
