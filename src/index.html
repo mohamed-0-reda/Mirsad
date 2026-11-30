@@ -13,8 +13,140 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Mirsad">
+  <style>
+    /* ===== Mirsad splash screen (pre-boot, inline so it paints instantly) =====
+       Palette only: coffee #1c1511, gold #c49a55 / #b58a43, vanilla #f1e4d1. */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1c1511;
+      transition: opacity .5s ease, visibility 0s linear .5s;
+    }
+    #splash.splash-hide { opacity: 0; visibility: hidden; }
+    .splash-inner {
+      position: relative;
+      text-align: center;
+      padding: 0 20px;
+      max-width: 100%;
+    }
+    /* Soft gold glow behind the logo */
+    .splash-inner::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      width: 340px;
+      height: 340px;
+      max-width: 92vw;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(196,154,85,.20) 0%, rgba(196,154,85,.06) 45%, transparent 70%);
+      pointer-events: none;
+      animation: splash-glow 1.2s ease .1s both;
+    }
+    @keyframes splash-glow { from { opacity: 0; } to { opacity: 1; } }
+    .splash-eyebrow {
+      color: #c49a55;
+      font-size: .78rem;
+      font-weight: 600;
+      letter-spacing: .55em;
+      text-indent: .55em; /* keep letterspaced text visually centred */
+      margin-bottom: 14px;
+      opacity: 0;
+      animation: splash-fade .6s ease .1s forwards;
+    }
+    .splash-logo {
+      position: relative;
+      display: inline-block;
+      overflow: hidden;
+      max-width: 100%;
+      padding: .08em .05em .25em; /* room for rising letters and the 'g' descender */
+      font-family: 'Cairo Variable', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+      font-size: clamp(1.45rem, 6.4vw, 2.6rem);
+      font-weight: 700;
+      letter-spacing: .02em;
+      line-height: 1.25;
+      white-space: nowrap;
+      color: #f1e4d1;
+    }
+    .splash-logo .ch {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: splash-rise .55s cubic-bezier(.2,.7,.3,1) var(--d, 0s) forwards;
+    }
+    .splash-logo .ch.gold { color: #c49a55; }
+    @keyframes splash-rise { to { opacity: 1; transform: translateY(0); } }
+    /* Gold shimmer sweep across the logo */
+    .splash-logo::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 45%;
+      background: linear-gradient(100deg, transparent, rgba(196,154,85,.55), transparent);
+      mix-blend-mode: screen;
+      transform: translateX(-320%) skewX(-14deg);
+      animation: splash-sweep 1s cubic-bezier(.4,0,.2,1) .8s forwards;
+      pointer-events: none;
+    }
+    @keyframes splash-sweep { to { transform: translateX(340%) skewX(-14deg); } }
+    .splash-line {
+      width: min(220px, 58vw);
+      height: 1px;
+      margin: 20px auto 16px;
+      background: linear-gradient(90deg, transparent, #c49a55, transparent);
+      transform: scaleX(0);
+      animation: splash-line .7s cubic-bezier(.4,0,.2,1) .5s forwards;
+    }
+    @keyframes splash-line { to { transform: scaleX(1); } }
+    .splash-sub {
+      color: rgba(241,228,209,.72);
+      font-size: .95rem;
+      letter-spacing: .04em;
+      opacity: 0;
+      animation: splash-fade .6s ease 1s forwards;
+    }
+    @keyframes splash-fade { to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      #splash { transition-duration: .2s; }
+      .splash-inner::before,
+      .splash-eyebrow,
+      .splash-logo .ch,
+      .splash-logo::after,
+      .splash-line,
+      .splash-sub { animation: none !important; opacity: 1 !important; transform: none !important; }
+    }
+  </style>
 </head>
 <body>
+  <div id="splash" aria-hidden="true">
+    <div class="splash-inner" dir="ltr">
+      <div class="splash-eyebrow">MIRSAD</div>
+      <div class="splash-logo"><span class="ch" style="--d:.05s">E</span><span class="ch" style="--d:.09s">n</span><span class="ch" style="--d:.13s">g</span><span class="ch" style="--d:.17s">&nbsp;</span><span class="ch gold" style="--d:.21s">|</span><span class="ch gold" style="--d:.25s">|</span><span class="ch" style="--d:.29s">&nbsp;</span><span class="ch" style="--d:.33s">M</span><span class="ch" style="--d:.37s">o</span><span class="ch" style="--d:.41s">h</span><span class="ch" style="--d:.45s">a</span><span class="ch" style="--d:.49s">m</span><span class="ch" style="--d:.53s">e</span><span class="ch" style="--d:.57s">d</span><span class="ch" style="--d:.61s">&nbsp;</span><span class="ch" style="--d:.65s">R</span><span class="ch" style="--d:.69s">e</span><span class="ch" style="--d:.73s">d</span><span class="ch" style="--d:.77s">a</span></div>
+      <div class="splash-line"></div>
+      <div class="splash-sub">إدارة الماركت والمخزون</div>
+    </div>
+  </div>
   <app-root></app-root>
+  <script>
+    (function () {
+      function hideSplash() {
+        var s = document.getElementById('splash');
+        if (!s || s.getAttribute('data-done')) return;
+        s.setAttribute('data-done', '1');
+        s.classList.add('splash-hide');
+        setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 650);
+      }
+      window.__mirsadHideSplash = hideSplash;
+      /* Safety net: never trap the user, even if the app fails to boot. */
+      setTimeout(hideSplash, 4000);
+    })();
+  </script>
+  <noscript><style>#splash { display: none; }</style></noscript>
 </body>
 </html>
