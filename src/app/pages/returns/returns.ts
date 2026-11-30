@@ -18,6 +18,8 @@ function normalizeAr(text: string): string {
     .trim();
 }
 
+type PolicyFilter = 'all' | 'accepts' | 'refuses';
+
 @Component({
   selector: 'app-returns',
   imports: [FormsModule],
@@ -90,38 +92,55 @@ function normalizeAr(text: string): string {
       <div class="card border-0 shadow-sm">
         <div class="card-body">
           <h5>سجل المرتجعات</h5>
-          <div class="position-relative mb-3" style="max-width: 420px">
-            <label class="form-label">بحث باسم المورد</label>
-            <input
-              class="form-control"
-              [(ngModel)]="supplierQuery"
-              (ngModelChange)="onSupplierInput()"
-              (keydown.enter)="onSupplierEnter()"
-              (focus)="onSupplierFocus()"
-              (blur)="onSupplierBlur()"
-              placeholder="اكتب جزء من اسم المورد…"
-              autocomplete="off"
-            />
-            @if (supplierDropdownOpen && supplierSuggestions.length) {
-              <ul class="list-group position-absolute w-100 shadow" style="z-index: 20; top: 100%">
-                @for (c of supplierSuggestions; track c.id) {
-                  <li class="list-group-item list-group-item-action" (mousedown)="selectSupplier(c.id)">
-                    {{ c.name }}
-                  </li>
-                }
-              </ul>
-            }
-            @if (supplierDropdownOpen && supplierQuery.trim().length >= 2 && !supplierSuggestions.length) {
-              <small class="d-block mt-1 text-muted">لا يوجد مورد بهذا الاسم</small>
-            }
+          <div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+            <div class="position-relative flex-grow-1" style="max-width: 420px">
+              <label class="form-label">بحث باسم المورد</label>
+              <input
+                class="form-control"
+                [(ngModel)]="supplierQuery"
+                (ngModelChange)="onSupplierInput()"
+                (keydown.enter)="onSupplierEnter()"
+                (focus)="onSupplierFocus()"
+                (blur)="onSupplierBlur()"
+                placeholder="اكتب جزء من اسم المورد…"
+                autocomplete="off"
+              />
+              @if (supplierDropdownOpen && supplierSuggestions.length) {
+                <ul class="list-group position-absolute w-100 shadow" style="z-index: 20; top: 100%">
+                  @for (c of supplierSuggestions; track c.id) {
+                    <li class="list-group-item list-group-item-action" (mousedown)="selectSupplier(c.id)">
+                      {{ c.name }}
+                    </li>
+                  }
+                </ul>
+              }
+              @if (supplierDropdownOpen && supplierQuery.trim().length >= 2 && !supplierSuggestions.length) {
+                <small class="d-block mt-1 text-muted">لا يوجد مورد بهذا الاسم</small>
+              }
+            </div>
+            <div class="policy-filter">
+              <label class="form-label">سياسة المرتجع</label>
+              <div class="policy-seg" role="group" aria-label="سياسة المرتجع">
+                <span class="policy-pill" [style.inset-inline-start]="policyPillOffset"></span>
+                <button type="button" [class.active]="policyFilter === 'all'" (click)="setPolicyFilter('all')">
+                  الكل
+                </button>
+                <button type="button" [class.active]="policyFilter === 'accepts'" (click)="setPolicyFilter('accepts')">
+                  <i class="bi bi-check-circle"></i>يقبل المرتجع
+                </button>
+                <button type="button" [class.active]="policyFilter === 'refuses'" (click)="setPolicyFilter('refuses')">
+                  <i class="bi bi-slash-circle"></i>لا يقبل المرتجع
+                </button>
+              </div>
+            </div>
           </div>
-          @if (selectedSupplierId) {
+          @if (hasActiveFilters) {
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
               <span class="text-muted">
-                عرض {{ filteredReturns.length }} من {{ movements.returns().length }} مرتجع — {{ selectedSupplierName }}
+                عرض {{ filteredReturns.length }} من {{ movements.returns().length }} مرتجع{{ filterDescription }}
               </span>
-              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearSupplierFilter()">
-                مسح الفلتر
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearFilters()">
+                مسح الفلاتر
               </button>
             </div>
           }
@@ -159,7 +178,7 @@ function normalizeAr(text: string): string {
                 } @empty {
                   <tr>
                     <td colspan="6" class="text-center text-muted">
-                      {{ selectedSupplierId ? 'لا توجد مرتجعات لهذا المورد' : 'لا توجد مرتجعات' }}
+                      {{ hasActiveFilters ? 'لا توجد مرتجعات مطابقة' : 'لا توجد مرتجعات' }}
                     </td>
                   </tr>
                 }
@@ -170,6 +189,53 @@ function normalizeAr(text: string): string {
       </div>
     </section>
   `,
+  styles: [
+    `
+      .policy-filter {
+        flex: 1 1 340px;
+        max-width: 460px;
+      }
+      .policy-seg {
+        position: relative;
+        display: flex;
+        background: #f3ead7;
+        border: 1px solid #d8c49a;
+        border-radius: 999px;
+        padding: 4px;
+      }
+      .policy-pill {
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        width: calc((100% - 8px) / 3);
+        border-radius: 999px;
+        background: linear-gradient(180deg, #c49a55, #b58a43);
+        box-shadow: 0 1px 3px rgba(28, 21, 17, 0.35);
+        transition: inset-inline-start 0.25s ease;
+      }
+      .policy-seg button {
+        position: relative;
+        z-index: 1;
+        flex: 1 1 0;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        color: #6b5a3e;
+        font-weight: 600;
+        font-size: 0.9rem;
+        padding: 0.45rem 0.5rem;
+        border-radius: 999px;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .policy-seg button.active {
+        color: #1c1511;
+      }
+      .policy-seg button i {
+        margin-inline-end: 0.25rem;
+      }
+    `,
+  ],
 })
 export class Returns {
   readonly products = inject(ProductsService);
@@ -190,6 +256,7 @@ export class Returns {
   supplierQuery = '';
   selectedSupplierId = '';
   supplierDropdownOpen = false;
+  policyFilter: PolicyFilter = 'all';
 
   /** Batch rows narrowed by the typed barcode (exact match first, then contains). */
   get filteredBatchRows() {
@@ -243,12 +310,47 @@ export class Returns {
     return this.selectedSupplierId ? this.companies.nameOf(this.selectedSupplierId) : '';
   }
 
-  /** Returns narrowed to the selected supplier; all returns when no filter is active. */
+  /** Any filter (supplier name or return policy) currently active. */
+  get hasActiveFilters(): boolean {
+    return !!this.selectedSupplierId || this.policyFilter !== 'all';
+  }
+
+  /** " — supplier — policy" suffix for the count line. */
+  get filterDescription(): string {
+    const parts: string[] = [];
+    if (this.selectedSupplierId) parts.push(this.selectedSupplierName);
+    if (this.policyFilter === 'accepts') parts.push('يقبل المرتجع');
+    if (this.policyFilter === 'refuses') parts.push('لا يقبل المرتجع');
+    return parts.length ? ` — ${parts.join(' — ')}` : '';
+  }
+
+  /** Sliding pill offset: الكل at the inline-start, then يقبل, then لا يقبل (RTL: right → left). */
+  get policyPillOffset(): string {
+    const index = this.policyFilter === 'all' ? 0 : this.policyFilter === 'accepts' ? 1 : 2;
+    return `calc(4px + (100% - 8px) / 3 * ${index})`;
+  }
+
+  setPolicyFilter(policy: PolicyFilter): void {
+    this.policyFilter = policy;
+  }
+
+  /** Returns narrowed by the supplier and policy filters (both compose); all returns when no filter is active. */
   get filteredReturns(): ReturnRecord[] {
     const all = this.movements.returns();
-    if (!this.selectedSupplierId) return all;
+    if (!this.selectedSupplierId && this.policyFilter === 'all') return all;
     const byProduct = new Map(this.products.products().map((p) => [p.id, p.companyId]));
-    return all.filter((r) => this.supplierIdOf(r, byProduct) === this.selectedSupplierId);
+    const acceptsBySupplier = new Map(this.companies.companies().map((c) => [c.id, c.acceptsReturns]));
+    return all.filter((r) => {
+      const supplierId = this.supplierIdOf(r, byProduct);
+      if (this.selectedSupplierId && supplierId !== this.selectedSupplierId) return false;
+      if (this.policyFilter !== 'all') {
+        const accepts = acceptsBySupplier.get(supplierId);
+        if (accepts === undefined) return false;
+        if (this.policyFilter === 'accepts' && !accepts) return false;
+        if (this.policyFilter === 'refuses' && accepts) return false;
+      }
+      return true;
+    });
   }
 
   /**
@@ -312,6 +414,12 @@ export class Returns {
     this.supplierDropdownOpen = false;
   }
 
+  /** Clear both the supplier-name and the policy filters. */
+  clearFilters(): void {
+    this.clearSupplierFilter();
+    this.policyFilter = 'all';
+  }
+
   async save() {
     this.error.set('');
     this.message.set('');
@@ -358,9 +466,12 @@ export class Returns {
       { header: 'الحالة', value: (r) => RETURN_STATUS_LABEL[r.status] },
     ];
     const supplierName = this.selectedSupplierName;
+    const policyLabel =
+      this.policyFilter === 'accepts' ? 'يقبل المرتجع' : this.policyFilter === 'refuses' ? 'لا يقبل المرتجع' : '';
+    const title = ['تقرير المرتجعات', supplierName, policyLabel].filter((p) => p).join(' — ');
     try {
       await this.exporter.excel(`returns-${todayStr()}`, rows, columns, 'المرتجعات', {
-        title: supplierName ? `تقرير المرتجعات — ${supplierName}` : 'تقرير المرتجعات',
+        title,
         totalsColumns: [4],
       });
       this.toast.success('تم تصدير تقرير المرتجعات');
