@@ -126,10 +126,10 @@ type PolicyFilter = 'all' | 'accepts' | 'refuses';
                   الكل
                 </button>
                 <button type="button" [class.active]="policyFilter === 'accepts'" (click)="setPolicyFilter('accepts')">
-                  <i class="bi bi-check-circle"></i>يقبل المرتجع
+                  <i class="bi bi-check-circle"></i>يقبل<span class="policy-word"> المرتجع</span>
                 </button>
                 <button type="button" [class.active]="policyFilter === 'refuses'" (click)="setPolicyFilter('refuses')">
-                  <i class="bi bi-slash-circle"></i>لا يقبل المرتجع
+                  <i class="bi bi-slash-circle"></i>لا يقبل<span class="policy-word"> المرتجع</span>
                 </button>
               </div>
             </div>
@@ -192,12 +192,18 @@ type PolicyFilter = 'all' | 'accepts' | 'refuses';
   styles: [
     `
       .policy-filter {
-        flex: 1 1 340px;
+        flex: 1 1 260px;
+        min-width: 0;
         max-width: 460px;
       }
       .policy-seg {
         position: relative;
         display: flex;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        overflow: hidden;
         background: #f3ead7;
         border: 1px solid #d8c49a;
         border-radius: 999px;
@@ -218,6 +224,7 @@ type PolicyFilter = 'all' | 'accepts' | 'refuses';
         z-index: 1;
         flex: 1 1 0;
         min-width: 0;
+        box-sizing: border-box;
         border: 0;
         background: transparent;
         color: #6b5a3e;
@@ -226,6 +233,8 @@ type PolicyFilter = 'all' | 'accepts' | 'refuses';
         padding: 0.45rem 0.5rem;
         border-radius: 999px;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         cursor: pointer;
       }
       .policy-seg button.active {
@@ -233,6 +242,23 @@ type PolicyFilter = 'all' | 'accepts' | 'refuses';
       }
       .policy-seg button i {
         margin-inline-end: 0.25rem;
+      }
+      /* Narrow screens: short labels so all three options fit on one row. */
+      @media (max-width: 560px) {
+        .policy-filter {
+          flex-basis: 100%;
+          max-width: 100%;
+        }
+        .policy-seg button {
+          font-size: 0.82rem;
+          padding: 0.4rem 0.2rem;
+        }
+        .policy-seg button i {
+          margin-inline-end: 0.15rem;
+        }
+        .policy-word {
+          display: none;
+        }
       }
     `,
   ],
