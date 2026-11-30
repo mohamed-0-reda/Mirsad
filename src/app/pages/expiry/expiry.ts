@@ -127,7 +127,7 @@ export class Expiry {
       case 'qty':
         return [...list].sort((a, b) => b.batch.quantity - a.batch.quantity);
       case 'name':
-        return [...list].sort((a, b) => a.product.name.localeCompare(b.name, 'ar'));
+        return [...list].sort((a, b) => a.product.name.localeCompare(b.product.name, 'ar'));
       default:
         return list;
     }
