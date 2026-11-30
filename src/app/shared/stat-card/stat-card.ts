@@ -34,6 +34,14 @@ function parseValue(raw: string | number): { target: number; decimals: number } 
     </div>
   `,
   styles: `
+    /* The host must fill its grid column: otherwise the inner card's
+       height: 100% resolves to auto and stat cards in a row end up uneven
+       (e.g. Suppliers: the card with a hint line grows taller and leaves a
+       gap in the next row). */
+    :host {
+      display: block;
+      height: 100%;
+    }
     .stat-card {
       display: flex;
       align-items: center;

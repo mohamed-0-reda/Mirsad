@@ -1060,3 +1060,74 @@ a:hover { color: #edc982; }
     font-size: 1.35rem !important;
   }
 }
+
+/* ===== Mobile tables — one consistent pattern for every table =====
+   Problem found on a real phone (886px wide): the last columns were silently
+   cut off — Returns showed 4 of 6 columns, the "الإجراء" buttons (تم القيد /
+   إلغاء وإرجاع) were off-screen with no indicator, and the horizontal
+   scrollbar sat at the very bottom after all 520 rows, so it was effectively
+   undiscoverable. Rows were also very tall because squeezed columns wrapped
+   long names over many lines, and usernames broke mid-word.
+   Fix (CSS only, no markup/logic changes), applied at tablet widths and below:
+   (1) the scroll area is bounded to viewport height, so its horizontal
+   scrollbar is always visible instead of hiding below hundreds of rows, and
+   the header sticks while scrolling; (2) the LAST column (always the actions
+   column) is pinned to the inline-end edge, so action buttons are always
+   reachable without guessing; (3) the table takes its natural width
+   (max-content) so columns stop squeezing and wrapping; (4) tighter cell
+   padding and no mid-word breaks, so rows stop ballooning.
+   Gold/coffee/vanilla only. Splash screen, today ring, confetti (2100),
+   gold dust and the Returns slide control are not touched. */
+@media (max-width: 991.98px) {
+  .table-responsive {
+    max-height: min(72vh, 760px);
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    border-radius: 1rem;
+  }
+  .table-responsive::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .table-responsive::-webkit-scrollbar-thumb {
+    background: #72583c;
+    border-radius: 8px;
+  }
+  .table-responsive::-webkit-scrollbar-track {
+    background: #1b140f;
+  }
+  .table-responsive .table {
+    width: max-content;
+    min-width: 100%;
+  }
+  /* Sticky header: column labels stay visible while scrolling long tables. */
+  .table-responsive .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    white-space: nowrap;
+  }
+  /* Sticky action column: the last column is pinned to the inline-end edge
+     (left edge in RTL) with a divider shadow, so its buttons are always
+     reachable. The header corner sits above the body cells. */
+  .table-responsive .table th:last-child,
+  .table-responsive .table td:last-child {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 3;
+    background: #2b211a;
+    box-shadow: 8px 0 12px -8px rgba(0, 0, 0, 0.55);
+  }
+  .table-responsive .table thead th:last-child {
+    z-index: 4;
+    background: #30241c;
+  }
+  /* Tighter cells, no squeezing, no mid-word breaks (e.g. usernames). */
+  .table-responsive .table th,
+  .table-responsive .table td {
+    padding: 0.55rem 0.7rem;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
