@@ -26,10 +26,29 @@ import { ToastService } from '../../shared/toasts/toast.service';
         <div class="card-body">
           <div class="row g-3">
             <div class="col-md-6">
+              <label class="form-label">بحث بالباركود</label>
+              <input
+                class="form-control"
+                dir="ltr"
+                [(ngModel)]="barcodeQuery"
+                (ngModelChange)="onBarcodeInput()"
+                (keydown.enter)="onBarcodeEnter()"
+                placeholder="اكتب أو امسح باركود الصنف"
+              />
+              @if (barcodeNote) {
+                <small
+                  class="d-block mt-1"
+                  [class.text-danger]="barcodeNoteIsError"
+                  [class.text-muted]="!barcodeNoteIsError"
+                  >{{ barcodeNote }}</small
+                >
+              }
+            </div>
+            <div class="col-md-6">
               <label class="form-label">المنتج والتشغيلة</label>
               <select class="form-select" [(ngModel)]="batchId">
                 <option value="">اختر الدفعة</option>
-                @for (r of products.batchRows(); track r.batch.id) {
+                @for (r of filteredBatchRows; track r.batch.id) {
                   <option [value]="r.batch.id">
                     {{ r.product.name }} — {{ r.companyName }} — متاح {{ r.batch.quantity }}
                   </option>
@@ -114,12 +133,54 @@ export class Returns {
   readonly statusLabel = RETURN_STATUS_LABEL;
   readonly sourceLabel = returnSourceLabel;
   batchId = '';
+  barcodeQuery = '';
   quantity = 1;
   date = todayStr();
   reason = 'قرب انتهاء الصلاحية';
   notes = '';
   readonly error = signal('');
   readonly message = signal('');
+
+  /** Batch rows narrowed by the typed barcode (exact match first, then contains). */
+  get filteredBatchRows() {
+    const q = this.barcodeQuery.trim();
+    const rows = this.products.batchRows();
+    if (!q) return rows;
+    const exact = rows.filter((r) => r.product.barcode && r.product.barcode === q);
+    if (exact.length) return exact;
+    return rows.filter((r) => r.product.barcode && r.product.barcode.includes(q));
+  }
+
+  /** Hint under the barcode field: product with no batches, or no such barcode. */
+  get barcodeNote(): string {
+    const q = this.barcodeQuery.trim();
+    if (!q) return '';
+    const all = this.products.products();
+    const exact = all.filter((p) => p.barcode && p.barcode === q);
+    const matched = exact.length ? exact : all.filter((p) => p.barcode && p.barcode.includes(q));
+    if (!matched.length) return 'لا يوجد صنف بهذا الباركود';
+    const hasBatch = this.products.batchRows().some((r) => matched.some((p) => p.id === r.product.id));
+    return hasBatch ? '' : 'المنتج موجود لكن لا توجد تشغيلات له';
+  }
+
+  get barcodeNoteIsError(): boolean {
+    return this.barcodeNote === 'لا يوجد صنف بهذا الباركود';
+  }
+
+  /** Typing a barcode narrows the dropdown; drop a selection that no longer matches. */
+  onBarcodeInput(): void {
+    if (this.batchId && !this.filteredBatchRows.some((r) => r.batch.id === this.batchId)) {
+      this.batchId = '';
+    }
+  }
+
+  /** USB scanners type fast and finish with Enter: auto-select the exact barcode's batch. */
+  onBarcodeEnter(): void {
+    const q = this.barcodeQuery.trim();
+    if (!q) return;
+    const rows = this.products.batchRows().filter((r) => r.product.barcode && r.product.barcode === q);
+    if (rows.length) this.batchId = rows[0].batch.id;
+  }
 
   async save() {
     this.error.set('');
@@ -136,6 +197,7 @@ export class Returns {
       });
       this.message.set('تم تسجيل المرتجع وخصم الكمية من المخزون');
       this.batchId = '';
+      this.barcodeQuery = '';
       this.quantity = 1;
       this.notes = '';
     } catch (e) {
