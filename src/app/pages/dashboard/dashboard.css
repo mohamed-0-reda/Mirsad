@@ -4,23 +4,23 @@
   gap: 1rem;
   padding: 1rem 1.25rem;
   border-radius: 1.25rem;
-  background: #3b2d1d;
-  border: 1px solid #705633;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
   margin-bottom: 1.25rem;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), 0 22px 48px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--shadow);
 }
 
 .alert-banner.banner-danger {
-  background: #33241a;
-  border-color: #705633;
+  background: #fef2f2;
+  border-color: #fecaca;
 }
 
 .banner-icon {
   width: 44px;
   height: 44px;
   border-radius: 0.8rem;
-  background: #4c3925;
-  color: #e6c887;
+  background: var(--amber-soft);
+  color: #d97706;
   display: grid;
   place-items: center;
   font-size: 1.25rem;
@@ -28,19 +28,53 @@
 }
 
 .banner-danger .banner-icon {
-  color: #e0a458;
+  background: var(--red-soft);
+  color: #dc2626;
 }
 
 .banner-text {
   flex: 1;
   font-size: 0.9rem;
-  color: #f0dfc9;
+  color: #92400e;
   line-height: 1.7;
 }
 
 .banner-text strong {
-  color: #f6ead8;
+  color: #78350f;
   font-size: 1.05rem;
+}
+
+.banner-danger .banner-text {
+  color: #991b1b;
+}
+
+.banner-danger .banner-text strong {
+  color: #7f1d1d;
+}
+
+[data-theme="dark"] .alert-banner {
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .alert-banner.banner-danger {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+[data-theme="dark"] .banner-text,
+[data-theme="dark"] .banner-text strong,
+[data-theme="dark"] .banner-danger .banner-text,
+[data-theme="dark"] .banner-danger .banner-text strong {
+  color: var(--text);
+}
+
+[data-theme="dark"] .banner-icon {
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .banner-danger .banner-icon {
+  color: #f87171;
 }
 
 .card-header a {
@@ -52,12 +86,12 @@
   align-items: center;
   font-size: 1.05rem;
   font-weight: 800;
-  color: #f6ead8;
+  color: var(--text);
   margin: 0 0 0.9rem;
 }
 
 .section-title i {
-  color: #c49a55;
+  color: var(--brand);
 }
 
 .activity-list .list-group-item {
@@ -102,18 +136,17 @@
 }
 .ring-track {
   fill: none;
-  /* Muted bronze, clearly distinct from the dark card (#261d17): the old
-     #3a2c20 track was ~1.4:1 against the card, so the ring read as a solid
-     dark blob with no visible hole. */
-  stroke: #6b5326;
+  /* Light track, clearly distinct from the white card: the old dark track
+     was invisible on a light card, so the ring read as a solid blob. */
+  stroke: #e2e8f0;
   stroke-width: 8;
 }
 .ring-fill {
   fill: none;
-  stroke: #c49a55;
+  stroke: #f97316;
   stroke-width: 8;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 3px rgba(196, 154, 85, 0.55));
+  filter: drop-shadow(0 0 3px rgba(249, 115, 22, 0.45));
   transition: stroke-dashoffset 0.8s ease;
 }
 .ring-center {
@@ -123,37 +156,53 @@
   place-items: center;
   font-size: 1.35rem;
   font-weight: 800;
-  color: #f6ead8;
+  color: var(--text);
 }
 .today-text {
   min-width: 0;
 }
 .today-label {
   font-weight: 800;
-  color: #f6ead8;
+  color: var(--text);
 }
 .today-hint {
   font-size: 0.82rem;
-  color: #b8a590;
+  color: var(--muted);
 }
 .today-progress {
   flex: 1 1 160px;
   min-width: 120px;
   height: 8px;
   border-radius: 99px;
-  background: #3a2c20;
+  background: #e2e8f0;
   overflow: hidden;
 }
 .today-progress > i {
   display: block;
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #b58a43, #c49a55);
+  background: linear-gradient(90deg, #fb923c, #f97316);
   transition: width 0.8s ease;
 }
 .today-count {
   font-weight: 800;
   font-size: 1.05rem;
-  color: #e6c887;
+  color: #ea580c;
   white-space: nowrap;
+}
+
+[data-theme="dark"] .ring-track {
+  stroke: #1e2d4d;
+}
+
+[data-theme="dark"] .ring-fill {
+  stroke: #fb923c;
+}
+
+[data-theme="dark"] .today-progress {
+  background: #1e2d4d;
+}
+
+[data-theme="dark"] .today-count {
+  color: #fb923c;
 }

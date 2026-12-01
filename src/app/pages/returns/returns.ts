@@ -210,8 +210,8 @@ function round2(n: number): number {
         min-width: 0;
         box-sizing: border-box;
         overflow: hidden;
-        background: #f3ead7;
-        border: 1px solid #d8c49a;
+        background: var(--surface-3);
+        border: 1px solid var(--border);
         border-radius: 999px;
         padding: 4px;
       }
@@ -221,8 +221,8 @@ function round2(n: number): number {
         bottom: 4px;
         width: calc((100% - 8px) / 3);
         border-radius: 999px;
-        background: linear-gradient(180deg, #c49a55, #b58a43);
-        box-shadow: 0 1px 3px rgba(28, 21, 17, 0.35);
+        background: linear-gradient(180deg, #fb923c, #f97316);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
         transition: inset-inline-start 0.25s ease;
       }
       .policy-seg button {
@@ -233,7 +233,7 @@ function round2(n: number): number {
         box-sizing: border-box;
         border: 0;
         background: transparent;
-        color: #6b5a3e;
+        color: var(--muted);
         font-weight: 600;
         font-size: 0.9rem;
         padding: 0.45rem 0.5rem;
@@ -244,7 +244,7 @@ function round2(n: number): number {
         cursor: pointer;
       }
       .policy-seg button.active {
-        color: #1c1511;
+        color: #fff;
       }
       .policy-seg button i {
         margin-inline-end: 0.25rem;

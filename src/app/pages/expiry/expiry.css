@@ -8,7 +8,7 @@
   inset-inline-start: 0.85rem;
   top: 50%;
   transform: translateY(-50%);
-  color: #9f8c78;
+  color: var(--muted);
 }
 
 .search-box input {
@@ -20,21 +20,39 @@
   font-size: 1.05rem;
 }
 
-.text-expired { color: #e0a458; }
-.text-critical { color: #ffc18c; }
-.text-warning { color: #f2d6a3; }
-.text-ok { color: #f1e4d1; }
+/* Natural severity colours: expired red, critical orange, warning amber, ok green. */
+.text-expired { color: #dc2626; }
+.text-critical { color: #ea580c; }
+.text-warning { color: #d97706; }
+.text-ok { color: #16a34a; }
 
 .row-expired td {
-  background: #33241a;
+  background: #fef2f2;
 }
 
 .row-expired:hover td {
-  background: #3a2c20;
+  background: #fee2e2;
 }
 
 .row-critical td {
-  background: #493126;
+  background: #fff7ed;
+}
+
+[data-theme="dark"] .text-expired { color: #f87171; }
+[data-theme="dark"] .text-critical { color: #fb923c; }
+[data-theme="dark"] .text-warning { color: #fbbf24; }
+[data-theme="dark"] .text-ok { color: #4ade80; }
+
+[data-theme="dark"] .row-expired td {
+  background: rgba(239, 68, 68, 0.12);
+}
+
+[data-theme="dark"] .row-expired:hover td {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+[data-theme="dark"] .row-critical td {
+  background: rgba(249, 115, 22, 0.1);
 }
 
 @media (max-width: 767.98px) {

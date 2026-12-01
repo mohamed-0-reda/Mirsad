@@ -8,7 +8,7 @@
   inset-inline-start: 0.85rem;
   top: 50%;
   transform: translateY(-50%);
-  color: #9f8c78;
+  color: var(--muted);
 }
 
 .search-box input {
@@ -19,19 +19,34 @@
   border: 1px solid var(--border);
   border-radius: 1rem;
   padding: 1rem 1.1rem;
-  background: #30241c;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
+.policy-box .form-label,
+.policy-box .form-check-label {
+  color: var(--text);
+}
+
+.policy-box .form-text {
+  color: var(--muted) !important;
+}
+
+/* Suppliers that refuse returns: a light red tint, not a dark panel. */
 tr.refuses td {
-  background: #33241a;
+  background: #fef2f2;
+  color: #991b1b;
 }
 
 tr.refuses:hover td {
-  background: #3a2c20;
+  background: #fee2e2;
 }
 
-.policy-box { background: #30241c !important; border-color: #5a4431 !important; color: #f1e4d1; }
-.policy-box .form-label,.policy-box .form-check-label { color: #e6d3b9; }
-.policy-box .form-text { color: #b8a590 !important; }
-tr.refuses td { background: #33241a !important; color: #f2e4d1 !important; }
-tr.refuses:hover td { background: #3a2c20 !important; }
+[data-theme="dark"] tr.refuses td {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] tr.refuses:hover td {
+  background: rgba(239, 68, 68, 0.2);
+}
