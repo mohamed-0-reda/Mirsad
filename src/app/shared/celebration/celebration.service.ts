@@ -1,12 +1,12 @@
 import { Injectable, signal } from '@angular/core';
 
-/** Gold/vanilla confetti colours only — matches the Mirsad palette. */
-const CONFETTI_COLORS = ['#c49a55', '#b58a43', '#d0aa6b', '#e6c887', '#f1e4d1'];
+/** Colourful confetti (orange / blue / pink / teal / amber) — matches the new palette. */
+const CONFETTI_COLORS = ['#f97316', '#2563eb', '#ec4899', '#14b8a6', '#f59e0b'];
 const SOUND_KEY = 'mirsad.soundEnabled';
 const BURST_MS = 1000;
 
 /**
- * Gold celebration burst + soft success chime for user-initiated saves.
+ * Colourful celebration burst + soft success chime for user-initiated saves.
  * Best-effort by design: a failure here must never break the save flow.
  */
 @Injectable({ providedIn: 'root' })
@@ -14,14 +14,14 @@ export class CelebrationService {
   readonly soundEnabled = signal(this.readSoundPreference());
   private audio: AudioContext | null = null;
 
-  /** Gold confetti burst + chime. Safe to call on every successful save. */
+  /** Colourful confetti burst + chime. Safe to call on every successful save. */
   celebrate(): void {
     this.burst();
     this.chime();
   }
 
   /**
-   * Brief (~1s) gold confetti burst from the centre of the viewport.
+   * Brief (~1s) colourful confetti burst from the centre of the viewport.
    * Non-blocking (pointer-events: none), removed when done, skipped entirely
    * when the user prefers reduced motion.
    */

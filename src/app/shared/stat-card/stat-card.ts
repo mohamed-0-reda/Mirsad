@@ -46,12 +46,12 @@ function parseValue(raw: string | number): { target: number; decimals: number } 
       display: flex;
       align-items: center;
       gap: 1rem;
-      background: linear-gradient(150deg, #3d2d1e 0%, #281d14 100%);
+      background: var(--surface);
       border-radius: 1.25rem;
       padding: 1.15rem 1.35rem;
       height: 100%;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 38px rgba(0, 0, 0, 0.38), 0 32px 70px rgba(0, 0, 0, 0.26), 0 0 40px rgba(196, 154, 85, 0.06), inset 0 1px 0 rgba(255, 235, 200, 0.09);
-      border: 1px solid rgba(196, 154, 85, 0.45);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      border: 1px solid var(--border);
       transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
     .stat-card.clickable {
@@ -59,7 +59,7 @@ function parseValue(raw: string | number): { target: number; decimals: number } 
     }
     .stat-card.clickable:hover {
       transform: translateY(-5px);
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), 0 22px 50px rgba(0, 0, 0, 0.42), 0 40px 84px rgba(0, 0, 0, 0.28), 0 0 48px rgba(196, 154, 85, 0.08), inset 0 1px 0 rgba(255, 235, 200, 0.09);
+      box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     }
     .stat-icon {
       width: 54px;
@@ -69,34 +69,35 @@ function parseValue(raw: string | number): { target: number; decimals: number } 
       place-items: center;
       font-size: 1.5rem;
       flex-shrink: 0;
-      box-shadow: inset 0 0 0 1px rgba(196, 154, 85, 0.35);
+      box-shadow: inset 0 0 0 1px var(--border);
     }
     .stat-value {
       font-size: 1.75rem;
       font-weight: 800;
       line-height: 1.2;
-      color: #f6ead8;
+      color: var(--text);
     }
     .stat-label {
       font-weight: 600;
-      color: #e6d3b9;
+      color: var(--muted);
       font-size: 0.88rem;
     }
     .stat-hint {
       font-size: 0.78rem;
-      color: #b8a590;
+      color: var(--muted);
     }
-    .tone-brand { background: rgba(196,154,85,.16); color: #d5ad6a; }
-    .tone-danger { background: #33241a; color: #e0a458; }
-    .tone-warning { background: #3b2d1d; color: #f2d6a3; }
-    .tone-success { background: #2e2118; color: #f1e4d1; }
-    .tone-info { background: #3a2c20; color: #e6c887; }
-    .tone-muted { background: #2b211a; color: #b8a590; }
-    /* Subtle gold flash when a value changes on auto-refresh. */
+    /* Colourful icon tones — same in light and dark mode. */
+    .tone-brand { background: rgba(249,115,22,.12); color: #ea580c; }
+    .tone-danger { background: rgba(239,68,68,.12); color: #dc2626; }
+    .tone-warning { background: rgba(245,158,11,.14); color: #d97706; }
+    .tone-success { background: rgba(34,197,94,.12); color: #16a34a; }
+    .tone-info { background: rgba(37,99,235,.12); color: #2563eb; }
+    .tone-muted { background: rgba(100,116,139,.14); color: #64748b; }
+    /* Subtle orange flash when a value changes on auto-refresh. */
     @keyframes stat-flash {
-      0% { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 38px rgba(0, 0, 0, 0.38), 0 0 0 0 rgba(196, 154, 85, 0); }
-      35% { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 38px rgba(0, 0, 0, 0.38), 0 0 0 4px rgba(196, 154, 85, 0.45); }
-      100% { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 38px rgba(0, 0, 0, 0.38), 0 0 0 0 rgba(196, 154, 85, 0); }
+      0% { box-shadow: var(--shadow), 0 0 0 0 rgba(249, 115, 22, 0); }
+      35% { box-shadow: var(--shadow), 0 0 0 4px rgba(249, 115, 22, 0.45); }
+      100% { box-shadow: var(--shadow), 0 0 0 0 rgba(249, 115, 22, 0); }
     }
     .stat-card.flash { animation: stat-flash 0.65s ease-out; }
   `,

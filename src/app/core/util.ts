@@ -92,13 +92,12 @@ export function severityOf(days: number, settings: AppSettings): Severity {
   return 'ok';
 }
 
-// Severity colours: gold/coffee/vanilla only (no red/green/blue).
-// Expired is dark roast coffee brown, critical amber, warning gold, ok light tan.
+// Severity colours: natural — expired red, critical orange, warning amber, ok green.
 export const SEVERITY_META: Record<Severity, { label: string; short: string; color: string; icon: string }> = {
-  expired: { label: 'منتهي الصلاحية', short: 'منتهي', color: '#6b4423', icon: 'bi-x-octagon-fill' },
-  critical: { label: 'حرج — ينتهي قريباً', short: 'حرج', color: '#e0a458', icon: 'bi-exclamation-octagon-fill' },
-  warning: { label: 'قريب الانتهاء', short: 'قريب', color: '#c49a55', icon: 'bi-exclamation-triangle-fill' },
-  ok: { label: 'سليم', short: 'سليم', color: '#d6bd98', icon: 'bi-check-circle-fill' },
+  expired: { label: 'منتهي الصلاحية', short: 'منتهي', color: '#ef4444', icon: 'bi-x-octagon-fill' },
+  critical: { label: 'حرج — ينتهي قريباً', short: 'حرج', color: '#f97316', icon: 'bi-exclamation-octagon-fill' },
+  warning: { label: 'قريب الانتهاء', short: 'قريب', color: '#f59e0b', icon: 'bi-exclamation-triangle-fill' },
+  ok: { label: 'سليم', short: 'سليم', color: '#22c55e', icon: 'bi-check-circle-fill' },
 };
 
 function arDays(n: number): string {

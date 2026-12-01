@@ -18,15 +18,14 @@ import { SeverityBadgeComponent } from '../../shared/severity-badge/severity-bad
 import { StatCardComponent } from '../../shared/stat-card/stat-card';
 
 /**
- * Donut palette: gold/coffee/vanilla only — the "expired" slice is dark roast
- * coffee brown (clearly darker than amber/gold/vanilla), the "ok" slice is
- * vanilla latte, not the old bright green or red.
+ * Donut palette: natural severity colours — expired red, critical orange,
+ * warning amber, ok green.
  */
 const SEVERITY_COLORS: Record<Severity, string> = {
-  expired: '#6b4423',
-  critical: '#e0a458',
-  warning: '#c49a55',
-  ok: '#f1e4d1',
+  expired: '#ef4444',
+  critical: '#f97316',
+  warning: '#f59e0b',
+  ok: '#22c55e',
 };
 
 /** Daily goal for the "إنجاز اليوم" ring (returns recorded per day). */
