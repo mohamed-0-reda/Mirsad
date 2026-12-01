@@ -1,8 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { filter } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/auth.service';
 import { Permission } from '../../core/models';
+import { MovementsService } from '../../core/movements.service';
 import { ProductsService } from '../../core/products.service';
 import { SettingsService } from '../../core/settings.service';
 import { DayPipe } from '../../shared/pipes';
@@ -51,6 +61,9 @@ const NAV: NavSection[] = [
   },
 ];
 
+/** localStorage key for the day/night (light/dark) choice. */
+const THEME_KEY = 'mirsad.theme';
+
 @Component({
   selector: 'app-shell',
   imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, DayPipe],
@@ -61,13 +74,23 @@ const NAV: NavSection[] = [
 })
 export class Shell {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
   readonly settings = inject(SettingsService);
   private readonly products = inject(ProductsService);
+  private readonly movements = inject(MovementsService);
 
   readonly menuOpen = signal(false);
   readonly alertsOpen = signal(false);
   globalQuery = '';
+
+  /** Day/night mode: light by default, persisted in localStorage. The
+      <html data-theme> attribute is set before first paint by the inline
+      script in index.html, so there is no light flash on reload. */
+  readonly darkMode = signal(false);
+
+  /** Current page title for the mobile header title row. */
+  readonly pageTitle = signal('لوحة التحكم');
 
   /** Live clock (HH:MM:SS + date), ticking every second. */
   readonly now = signal(new Date());
@@ -80,6 +103,18 @@ export class Shell {
     const destroyRef = inject(DestroyRef);
     const timer = window.setInterval(() => this.now.set(new Date()), 1000);
     destroyRef.onDestroy(() => window.clearInterval(timer));
+
+    const dark = this.readTheme() === 'dark';
+    this.darkMode.set(dark);
+    this.applyThemeAttribute(dark);
+
+    this.updateTitle();
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.updateTitle());
   }
 
   /** Only the entries the current user is allowed to open. */
@@ -107,6 +142,9 @@ export class Shell {
         .filter((b) => b.severity === 'expired' || b.severity === 'critical' || b.severity === 'warning').length,
   );
   readonly lowStockCount = computed(() => this.products.rows().filter((r) => r.low || r.out).length);
+  readonly pendingReturnsCount = computed(
+    () => this.movements.returns().filter((r) => r.status === 'pending').length,
+  );
   /** First few alerts for the popover; the rest live on the expiry page. */
   readonly alertPreview = computed(() => this.urgentAlerts().slice(0, 8));
 
@@ -118,7 +156,37 @@ export class Shell {
       .join(''),
   );
 
-  readonly roleLabel = computed(() => (this.auth.isAdmin() ? 'مدير النظام' : 'موظف'));
+  readonly roleLabel = computed(() => (this.auth.isAdmin() ? 'مشرف' : 'موظف'));
+
+  toggleTheme(): void {
+    const next = !this.darkMode();
+    this.darkMode.set(next);
+    this.applyThemeAttribute(next);
+    try {
+      localStorage.setItem(THEME_KEY, next ? 'dark' : 'light');
+    } catch {
+      // Private mode etc. — the in-memory signal still works for this session.
+    }
+  }
+
+  private readTheme(): 'dark' | 'light' {
+    try {
+      return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  }
+
+  private applyThemeAttribute(dark: boolean): void {
+    document.documentElement.dataset['theme'] = dark ? 'dark' : 'light';
+  }
+
+  private updateTitle(): void {
+    let snap = this.route.snapshot;
+    while (snap.firstChild) snap = snap.firstChild;
+    const title = (snap.title as string | undefined) ?? 'لوحة التحكم | Mirsad';
+    this.pageTitle.set(title.replace(' | Mirsad', ''));
+  }
 
   closeMenu(): void {
     this.menuOpen.set(false);

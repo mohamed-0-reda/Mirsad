@@ -3,10 +3,10 @@
 
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-icon"><i class="bi bi-shop-window"></i></div>
+      <img class="brand-logo" src="mirsad-logo-mark.svg" alt="شعار مرصاد" />
       <div class="brand-text">
         <strong>{{ settings.settings().pharmacyName }}</strong>
-        <small>Mirsad · إدارة الماركت والمخزون</small>
+        <small>إدارة المخزون والصلاحية</small>
       </div>
     </div>
 
@@ -41,6 +41,19 @@
           <div class="user-role">{{ roleLabel() }}</div>
         </div>
       </div>
+      <div class="theme-row">
+        <span class="theme-label">المظهر</span>
+        <button
+          type="button"
+          class="btn btn-theme"
+          (click)="toggleTheme()"
+          [attr.aria-pressed]="darkMode()"
+          [attr.aria-label]="darkMode() ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'"
+        >
+          <i class="bi" [class.bi-moon-stars]="darkMode()" [class.bi-sun]="!darkMode()"></i>
+          <span>{{ darkMode() ? 'الوضع النهاري' : 'الوضع الليلي' }}</span>
+        </button>
+      </div>
       <button type="button" class="btn btn-logout" (click)="logout()">
         <i class="bi bi-box-arrow-right"></i> تسجيل الخروج
       </button>
@@ -50,6 +63,31 @@
 
   <div class="main">
     <header class="topbar">
+      <!-- Mobile brand row: logo + name + user (desktop keeps the sidebar). -->
+      <div class="tb-brand-row">
+        <img class="tb-logo" src="mirsad-logo-mark.svg" alt="شعار مرصاد" />
+        <div class="tb-brand-text">
+          <strong>مرصاد</strong>
+          <small>إدارة المخزون والصلاحية</small>
+        </div>
+        <div class="tb-user">
+          <div class="avatar tb-avatar">
+            {{ initials() }}
+            <span class="status-dot" aria-hidden="true"></span>
+          </div>
+          <div class="tb-user-meta">
+            <div class="tb-user-name">{{ auth.currentUser()?.name }}</div>
+            <div class="tb-user-role">{{ roleLabel() }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile title row: page title + date (the bell sits on this line). -->
+      <div class="tb-title-row">
+        <h1 class="tb-page-title">{{ pageTitle() }}</h1>
+        <span class="tb-date">{{ dateStr() }}</span>
+      </div>
+
       <button type="button" class="btn btn-icon menu-toggle" (click)="menuOpen.set(true)" aria-label="القائمة">
         <i class="bi bi-list"></i>
       </button>
@@ -67,20 +105,25 @@
       </div>
 
       <div class="topbar-chips">
-        <button type="button" class="chip" [routerLink]="['/products']" title="كل المنتجات">
+        <button type="button" class="chip chip-products" [routerLink]="['/products']" title="كل المنتجات">
           <i class="bi bi-box-seam"></i>
           <span>المنتجات</span>
           <b>{{ productsCount() }}</b>
         </button>
-        <button type="button" class="chip chip-warn" [routerLink]="['/expiry']" title="دفعات قريبة من الانتهاء">
+        <button type="button" class="chip chip-expiring" [routerLink]="['/expiry']" title="دفعات قريبة من الانتهاء">
           <i class="bi bi-hourglass-split"></i>
           <span>قريب الانتهاء</span>
           <b>{{ expiringSoonCount() }}</b>
         </button>
-        <button type="button" class="chip chip-danger" [routerLink]="['/products']" [queryParams]="{ status: 'low' }" title="مخزون منخفض أو نافد">
+        <button type="button" class="chip chip-low" [routerLink]="['/products']" [queryParams]="{ status: 'low' }" title="مخزون منخفض أو نافد">
           <i class="bi bi-exclamation-triangle"></i>
           <span>مخزون منخفض</span>
           <b>{{ lowStockCount() }}</b>
+        </button>
+        <button type="button" class="chip chip-returns" [routerLink]="['/returns']" title="مرتجعات معلّقة">
+          <i class="bi bi-arrow-return-left"></i>
+          <span>مرتجعات معلّقة</span>
+          <b>{{ pendingReturnsCount() }}</b>
         </button>
       </div>
 
@@ -94,72 +137,72 @@
       @if (auth.can('product.add')) {
         <button type="button" class="btn btn-primary btn-quick-add" [routerLink]="['/products']" [queryParams]="{ new: '1' }">
           <i class="bi bi-plus-lg"></i>
-          منتج
+          <span class="quick-add-label">منتج</span>
         </button>
       }
 
-      <div class="topbar-actions">
-        <div class="alerts" (click)="$event.stopPropagation()">
-          <button
-            type="button"
-            class="btn btn-icon"
-            [class.has-alerts]="urgentCount() > 0"
-            (click)="alertsOpen.set(!alertsOpen())"
-            aria-label="التنبيهات"
-          >
-            <i class="bi bi-bell"></i>
-            @if (urgentCount() > 0) {
-              <span class="alert-dot">{{ urgentCount() > 99 ? '99+' : urgentCount() }}</span>
-            }
-          </button>
+      <div class="alerts" (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="btn btn-icon"
+          [class.has-alerts]="urgentCount() > 0"
+          (click)="alertsOpen.set(!alertsOpen())"
+          aria-label="التنبيهات"
+        >
+          <i class="bi bi-bell"></i>
+          @if (urgentCount() > 0) {
+            <span class="alert-dot">{{ urgentCount() > 99 ? '99+' : urgentCount() }}</span>
+          }
+        </button>
 
-          @if (alertsOpen()) {
-            <div class="alerts-pop">
-              <div class="alerts-head">
-                <strong>تنبيهات الصلاحية</strong>
-                @if (auth.can('expiry.view')) {
-                  <a routerLink="/expiry" (click)="alertsOpen.set(false)">عرض الكل</a>
-                }
-              </div>
-              @if (urgentAlerts().length === 0) {
-                <div class="alerts-empty"><i class="bi bi-check2-circle"></i> لا توجد دفعات قريبة الانتهاء</div>
-              } @else {
-                <ul class="alerts-list">
-                  @for (a of alertPreview(); track a.batch.id) {
-                    <li>
-                      @if (auth.can('expiry.view')) {
-                        <a routerLink="/expiry" [queryParams]="{ q: a.product.name }" (click)="alertsOpen.set(false)">
-                          <span [class]="'sev sev-' + a.severity">{{ a.days }}</span>
-                          <div class="alert-item-body">
-                            <div class="alert-item-title">{{ a.product.name }}</div>
-                            <div class="alert-item-meta">{{ a.batch.quantity }} {{ a.product.unit }} · تنتهي {{ a.batch.expiry | day }}</div>
-                          </div>
-                        </a>
-                      } @else {
-                        <div class="alert-item-static">
-                          <span [class]="'sev sev-' + a.severity">{{ a.days }}</span>
-                          <div class="alert-item-body">
-                            <div class="alert-item-title">{{ a.product.name }}</div>
-                            <div class="alert-item-meta">{{ a.batch.quantity }} {{ a.product.unit }} · تنتهي {{ a.batch.expiry | day }}</div>
-                          </div>
-                        </div>
-                      }
-                    </li>
-                  }
-                </ul>
-                @if (urgentCount() > 8) {
-                  <div class="alerts-more">
-                    و {{ urgentCount() - 8 }} تنبيه آخر —
-                    @if (auth.can('expiry.view')) {
-                      <a routerLink="/expiry" (click)="alertsOpen.set(false)">عرض الكل</a>
-                    }
-                  </div>
-                }
+        @if (alertsOpen()) {
+          <div class="alerts-pop">
+            <div class="alerts-head">
+              <strong>تنبيهات الصلاحية</strong>
+              @if (auth.can('expiry.view')) {
+                <a routerLink="/expiry" (click)="alertsOpen.set(false)">عرض الكل</a>
               }
             </div>
-          }
-        </div>
+            @if (urgentAlerts().length === 0) {
+              <div class="alerts-empty"><i class="bi bi-check2-circle"></i> لا توجد دفعات قريبة الانتهاء</div>
+            } @else {
+              <ul class="alerts-list">
+                @for (a of alertPreview(); track a.batch.id) {
+                  <li>
+                    @if (auth.can('expiry.view')) {
+                      <a routerLink="/expiry" [queryParams]="{ q: a.product.name }" (click)="alertsOpen.set(false)">
+                        <span [class]="'sev sev-' + a.severity">{{ a.days }}</span>
+                        <div class="alert-item-body">
+                          <div class="alert-item-title">{{ a.product.name }}</div>
+                          <div class="alert-item-meta">{{ a.batch.quantity }} {{ a.product.unit }} · تنتهي {{ a.batch.expiry | day }}</div>
+                        </div>
+                      </a>
+                    } @else {
+                      <div class="alert-item-static">
+                        <span [class]="'sev sev-' + a.severity">{{ a.days }}</span>
+                        <div class="alert-item-body">
+                          <div class="alert-item-title">{{ a.product.name }}</div>
+                          <div class="alert-item-meta">{{ a.batch.quantity }} {{ a.product.unit }} · تنتهي {{ a.batch.expiry | day }}</div>
+                        </div>
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+              @if (urgentCount() > 8) {
+                <div class="alerts-more">
+                  و {{ urgentCount() - 8 }} تنبيه آخر —
+                  @if (auth.can('expiry.view')) {
+                    <a routerLink="/expiry" (click)="alertsOpen.set(false)">عرض الكل</a>
+                  }
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
 
+      <div class="topbar-actions">
         <div class="avatar topbar-avatar">{{ initials() }}</div>
       </div>
     </header>
@@ -168,4 +211,49 @@
       <router-outlet />
     </main>
   </div>
+
+  <!-- Mobile bottom navigation (≤900px): the sidebar stays for desktop. -->
+  <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+    <a
+      class="bottom-nav-link"
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      (click)="closeMenu()"
+    >
+      <i class="bi bi-grid-1x2-fill"></i>
+      <span>الرئيسية</span>
+    </a>
+    <a class="bottom-nav-link" routerLink="/products" routerLinkActive="active" (click)="closeMenu()">
+      <i class="bi bi-box-seam"></i>
+      <span>المنتجات</span>
+    </a>
+    @if (auth.can('expiry.view')) {
+      <a class="bottom-nav-link" routerLink="/expiry" routerLinkActive="active" (click)="closeMenu()">
+        <i class="bi bi-hourglass-split"></i>
+        <span>الصلاحية</span>
+      </a>
+    }
+    @if (auth.can('returns.record')) {
+      <a class="bottom-nav-link" routerLink="/returns" routerLinkActive="active" (click)="closeMenu()">
+        <i class="bi bi-arrow-return-left"></i>
+        <span>المرتجعات</span>
+      </a>
+    }
+    <a class="bottom-nav-link" routerLink="/companies" routerLinkActive="active" (click)="closeMenu()">
+      <i class="bi bi-building"></i>
+      <span>الموردون</span>
+    </a>
+  </nav>
+
+  <!-- Mobile day/night floating button — never an icon in the header. -->
+  <button
+    type="button"
+    class="theme-fab"
+    (click)="toggleTheme()"
+    [attr.aria-pressed]="darkMode()"
+    [attr.aria-label]="darkMode() ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'"
+  >
+    <i class="bi" [class.bi-moon-stars]="darkMode()" [class.bi-sun]="!darkMode()"></i>
+  </button>
 </div>
