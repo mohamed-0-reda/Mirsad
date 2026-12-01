@@ -23,7 +23,10 @@
   <meta name="apple-mobile-web-app-title" content="Mirsad">
   <style>
     /* ===== Mirsad splash screen (pre-boot, inline so it paints instantly) =====
-       Palette: light #f6f8fc, brand orange #f97316, blue #2563eb.
+       New motion (Dec 2026): the three stacked boxes drop in one by one
+       (orange, blue, teal), then the name مرصاد rises in, in the new
+       colorful palette: light #f6f8fc, orange #f97316, blue #2563eb,
+       teal #14b8a6, navy #0f172a.
        [data-theme="dark"] overrides sit below the light rules. */
     #splash {
       position: fixed;
@@ -43,7 +46,7 @@
       padding: 0 20px;
       max-width: 100%;
     }
-    /* Soft orange glow behind the logo */
+    /* Soft orange/blue glow behind the mark */
     .splash-inner::before {
       content: "";
       position: absolute;
@@ -58,90 +61,111 @@
       animation: splash-glow 1.2s ease .1s both;
     }
     @keyframes splash-glow { from { opacity: 0; } to { opacity: 1; } }
-    .splash-eyebrow {
-      color: #ea580c;
-      font-size: .78rem;
-      font-weight: 600;
-      letter-spacing: .55em;
-      text-indent: .55em; /* keep letterspaced text visually centred */
-      margin-bottom: 14px;
-      opacity: 0;
-      animation: splash-fade .6s ease .1s forwards;
+    /* Stacked boxes mark: each box drops in with a stagger (orange, blue, teal) */
+    .splash-mark {
+      width: clamp(76px, 22vw, 96px);
+      height: auto;
+      display: block;
+      margin: 0 auto 14px;
+      filter: drop-shadow(0 10px 16px rgba(15,23,42,.14));
     }
-    .splash-logo {
-      position: relative;
-      display: inline-block;
-      overflow: hidden;
-      max-width: 100%;
-      padding: .08em .05em .25em; /* room for rising letters and the 'g' descender */
+    .splash-box {
+      opacity: 0;
+      transform: translateY(-30px) scale(.92);
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      animation: splash-box-in .45s cubic-bezier(.2,.9,.3,1.25) var(--d, 0s) forwards;
+    }
+    @keyframes splash-box-in {
+      60% { opacity: 1; }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    /* Name مرصاد: split into its natural joining groups (مر | صا | د) so the
+       Arabic letters keep their correct connected forms while rising in. */
+    .splash-name {
       font-family: 'Cairo Variable', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
-      font-size: clamp(1.45rem, 6.4vw, 2.6rem);
-      font-weight: 700;
-      letter-spacing: .02em;
-      line-height: 1.25;
+      font-size: clamp(2.1rem, 10vw, 2.9rem);
+      font-weight: 800;
+      line-height: 1.3;
       white-space: nowrap;
       color: #0f172a;
     }
-    [data-theme="dark"] .splash-logo { color: #e2e8f0; }
-    .splash-logo .ch {
+    [data-theme="dark"] .splash-name { color: #e2e8f0; }
+    .splash-name .nm {
       display: inline-block;
       opacity: 0;
-      transform: translateY(16px);
-      animation: splash-rise .55s cubic-bezier(.2,.7,.3,1) var(--d, 0s) forwards;
+      transform: translateY(20px);
+      filter: blur(4px);
+      animation: splash-name-in .45s cubic-bezier(.2,.7,.3,1) var(--d, 0s) forwards;
     }
-    .splash-logo .ch.accent { color: #f97316; }
-    [data-theme="dark"] .splash-logo .ch.accent { color: #fb923c; }
-    @keyframes splash-rise { to { opacity: 1; transform: translateY(0); } }
-    /* Orange shimmer sweep across the logo */
-    .splash-logo::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: 45%;
-      background: linear-gradient(100deg, transparent, rgba(249,115,22,.5), transparent);
-      mix-blend-mode: screen;
-      transform: translateX(-320%) skewX(-14deg);
-      animation: splash-sweep 1s cubic-bezier(.4,0,.2,1) .8s forwards;
-      pointer-events: none;
+    @keyframes splash-name-in {
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
     }
-    @keyframes splash-sweep { to { transform: translateX(340%) skewX(-14deg); } }
     .splash-line {
-      width: min(220px, 58vw);
-      height: 1px;
-      margin: 20px auto 16px;
-      background: linear-gradient(90deg, transparent, #f97316, transparent);
+      width: min(200px, 56vw);
+      height: 2px;
+      margin: 16px auto 14px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #f97316, #2563eb, #14b8a6);
       transform: scaleX(0);
-      animation: splash-line .7s cubic-bezier(.4,0,.2,1) .5s forwards;
+      animation: splash-line .5s cubic-bezier(.4,0,.2,1) .95s forwards;
     }
     @keyframes splash-line { to { transform: scaleX(1); } }
+    .splash-credit {
+      color: #ea580c;
+      font-size: .95rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: splash-rise-soft .45s ease 1.05s forwards;
+    }
+    [data-theme="dark"] .splash-credit { color: #fb923c; }
     .splash-sub {
       color: #64748b;
       font-size: .95rem;
       letter-spacing: .04em;
+      margin-top: 6px;
       opacity: 0;
-      animation: splash-fade .6s ease 1s forwards;
+      animation: splash-fade .4s ease 1.2s forwards;
     }
     [data-theme="dark"] .splash-sub { color: #94a3b8; }
+    @keyframes splash-rise-soft { to { opacity: 1; transform: translateY(0); } }
     @keyframes splash-fade { to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) {
       #splash { transition-duration: .2s; }
       .splash-inner::before,
-      .splash-eyebrow,
-      .splash-logo .ch,
-      .splash-logo::after,
+      .splash-box,
+      .splash-name .nm,
       .splash-line,
-      .splash-sub { animation: none !important; opacity: 1 !important; transform: none !important; }
+      .splash-credit,
+      .splash-sub { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
     }
   </style>
 </head>
 <body>
   <div id="splash" aria-hidden="true">
-    <div class="splash-inner" dir="ltr">
-      <div class="splash-eyebrow">MIRSAD</div>
-      <div class="splash-logo"><span class="ch" style="--d:.05s">E</span><span class="ch" style="--d:.09s">n</span><span class="ch" style="--d:.13s">g</span><span class="ch" style="--d:.17s">&nbsp;</span><span class="ch accent" style="--d:.21s">|</span><span class="ch accent" style="--d:.25s">|</span><span class="ch" style="--d:.29s">&nbsp;</span><span class="ch" style="--d:.33s">M</span><span class="ch" style="--d:.37s">o</span><span class="ch" style="--d:.41s">h</span><span class="ch" style="--d:.45s">a</span><span class="ch" style="--d:.49s">m</span><span class="ch" style="--d:.53s">e</span><span class="ch" style="--d:.57s">d</span><span class="ch" style="--d:.61s">&nbsp;</span><span class="ch" style="--d:.65s">R</span><span class="ch" style="--d:.69s">e</span><span class="ch" style="--d:.73s">d</span><span class="ch" style="--d:.77s">a</span></div>
+    <div class="splash-inner">
+      <svg class="splash-mark" viewBox="0 0 120 132" aria-hidden="true">
+        <g class="splash-box" style="--d:.05s">
+          <rect x="24" y="4" width="72" height="34" rx="8" fill="#f97316"/>
+          <rect x="24" y="4" width="72" height="12" rx="6" fill="#ffffff" opacity=".18"/>
+          <rect x="24" y="28" width="72" height="10" rx="5" fill="#000000" opacity=".08"/>
+        </g>
+        <g class="splash-box" style="--d:.18s">
+          <rect x="14" y="46" width="92" height="34" rx="8" fill="#2563eb"/>
+          <rect x="14" y="46" width="92" height="12" rx="6" fill="#ffffff" opacity=".18"/>
+          <rect x="14" y="70" width="92" height="10" rx="5" fill="#000000" opacity=".08"/>
+        </g>
+        <g class="splash-box" style="--d:.31s">
+          <rect x="4" y="88" width="112" height="34" rx="8" fill="#14b8a6"/>
+          <rect x="4" y="88" width="112" height="12" rx="6" fill="#ffffff" opacity=".18"/>
+          <rect x="4" y="112" width="112" height="10" rx="5" fill="#000000" opacity=".08"/>
+        </g>
+      </svg>
+      <div class="splash-name"><span class="nm" style="--d:.62s">مر</span><span class="nm" style="--d:.72s">صا</span><span class="nm" style="--d:.82s">د</span></div>
       <div class="splash-line"></div>
+      <div class="splash-credit">Eng || Mohamed Reda</div>
       <div class="splash-sub">إدارة الماركت والمخزون</div>
     </div>
   </div>
