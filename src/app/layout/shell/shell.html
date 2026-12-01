@@ -88,7 +88,7 @@
         <span class="tb-date">{{ dateStr() }}</span>
       </div>
 
-      <button type="button" class="btn btn-icon menu-toggle" (click)="menuOpen.set(true)" aria-label="القائمة">
+      <button type="button" class="btn btn-icon menu-toggle" (click)="menuOpen.set(!menuOpen())" aria-label="القائمة">
         <i class="bi bi-list"></i>
       </button>
 

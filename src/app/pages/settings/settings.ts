@@ -55,13 +55,15 @@ import { CelebrationService } from '../../shared/celebration/celebration.service
     </section>
   `,
   styles: `
-    .settings-card { background: linear-gradient(150deg, #3b2c1d 0%, #2b1f15 55%, #241a11 100%); border: 1px solid rgba(196, 154, 85, 0.42); color: var(--text); }
+    .settings-card { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
     .settings-card .card-header { color: var(--text); border-color: var(--border); }
     .settings-card .form-label { color: var(--muted); }
     .security-note { color: var(--muted); margin-bottom: 1.1rem; }
     .feedback { margin-bottom: 0; font-size: .88rem; font-weight: 700; }
-    .feedback.error { color: #e0a458; }
-    .feedback.success { color: #f1e4d1; }
+    .feedback.error { color: #dc2626; }
+    .feedback.success { color: #16a34a; }
+    [data-theme="dark"] .feedback.error { color: #f87171; }
+    [data-theme="dark"] .feedback.success { color: #4ade80; }
   `,
 })
 export class Settings {
