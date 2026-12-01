@@ -3,15 +3,15 @@ import type { ExcelOptions, ExportColumn } from './export.service';
 import { todayStr } from './util';
 
 /**
- * Mirsad brand palette for Excel exports (mirrors src/theme-palette.css).
+ * Mirsad brand palette for Excel exports (new colourful identity — mirrors src/theme-palette.css).
  * Colours are ARGB hex (FF alpha), as xlsx-js-style expects.
  */
-const GOLD = 'FFC49A55';
-const GOLD_DARK = 'FFB58A43';
-const COFFEE = 'FF1C1511';
-const VANILLA = 'FFF1E4D1';
+const ORANGE = 'FFF97316';
+const BLUE = 'FF2563EB';
+const NAVY = 'FF0F172A';
 const WHITE = 'FFFFFFFF';
-const BORDER = 'FFD8C9A8';
+const BAND = 'FFF1F5F9';
+const BORDER = 'FFCBD5E1';
 
 const FOOTER_TEXT = 'إنشاء الموقع بواسطة Eng || Mohamed Reda';
 
@@ -81,40 +81,40 @@ export function writeExcel<T>(
       const cell = sheet[XLSX.utils.encode_cell({ r, c })] as { s?: unknown } | undefined;
       if (!cell) continue;
       if (r === 0) {
-        // Title row: gold on dark coffee.
+        // Title row: orange on navy.
         cell.s = {
-          fill: { patternType: 'solid', fgColor: { rgb: COFFEE } },
-          font: { bold: true, sz: 16, color: { rgb: GOLD } },
+          fill: { patternType: 'solid', fgColor: { rgb: NAVY } },
+          font: { bold: true, sz: 16, color: { rgb: ORANGE } },
           alignment: { horizontal: 'center', vertical: 'center' },
         };
       } else if (r === 1) {
-        // Header row: gold on dark coffee.
+        // Header row: white on navy, blue borders.
         cell.s = {
-          fill: { patternType: 'solid', fgColor: { rgb: COFFEE } },
-          font: { bold: true, sz: 12, color: { rgb: GOLD } },
+          fill: { patternType: 'solid', fgColor: { rgb: NAVY } },
+          font: { bold: true, sz: 12, color: { rgb: WHITE } },
           alignment: { horizontal: 'center', vertical: 'center' },
-          border: thinBorder(GOLD_DARK),
+          border: thinBorder(BLUE),
         };
       } else if (r === lastRow) {
         // Footer credit line.
         cell.s = {
-          font: { italic: true, sz: 11, color: { rgb: GOLD_DARK } },
+          font: { italic: true, sz: 11, color: { rgb: ORANGE } },
           alignment: { horizontal: 'center', vertical: 'center' },
         };
       } else if (hasTotals && r === lastRow - 1) {
-        // Totals row: dark coffee on gold.
+        // Totals row: white on orange, blue borders.
         cell.s = {
-          fill: { patternType: 'solid', fgColor: { rgb: GOLD } },
-          font: { bold: true, sz: 12, color: { rgb: COFFEE } },
+          fill: { patternType: 'solid', fgColor: { rgb: ORANGE } },
+          font: { bold: true, sz: 12, color: { rgb: WHITE } },
           alignment: { horizontal: 'center', vertical: 'center' },
-          border: thinBorder(GOLD_DARK),
+          border: thinBorder(BLUE),
         };
       } else {
-        // Data rows: alternating white / vanilla banding.
+        // Data rows: alternating white / light-slate banding.
         const banded = (r - 2) % 2 === 1;
         cell.s = {
-          fill: { patternType: 'solid', fgColor: { rgb: banded ? VANILLA : WHITE } },
-          font: { sz: 11, color: { rgb: COFFEE } },
+          fill: { patternType: 'solid', fgColor: { rgb: banded ? BAND : WHITE } },
+          font: { sz: 11, color: { rgb: NAVY } },
           alignment: { horizontal: 'center', vertical: 'center' },
           border: thinBorder(BORDER),
         };
