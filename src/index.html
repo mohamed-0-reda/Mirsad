@@ -6,8 +6,16 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="نظام لإدارة الماركت: الأصناف، المخزون، الصلاحية، الهالك، المرتجعات، التقارير والنسخ الاحتياطي">
-  <meta name="theme-color" content="#241a14">
-  <link rel="icon" type="image/png" sizes="64x64" href="icons/icon-64.png">
+  <meta name="theme-color" content="#f97316">
+  <script>
+    /* Set the theme before first paint (no light flash on reload). */
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem('mirsad.theme') === 'dark' ? 'dark' : 'light';
+    } catch (e) {
+      document.documentElement.dataset.theme = 'light';
+    }
+  </script>
+  <link rel="icon" type="image/svg+xml" href="mirsad-logo-icon.svg">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +23,8 @@
   <meta name="apple-mobile-web-app-title" content="Mirsad">
   <style>
     /* ===== Mirsad splash screen (pre-boot, inline so it paints instantly) =====
-       Palette only: coffee #1c1511, gold #c49a55 / #b58a43, vanilla #f1e4d1. */
+       Palette: light #f6f8fc, brand orange #f97316, blue #2563eb.
+       [data-theme="dark"] overrides sit below the light rules. */
     #splash {
       position: fixed;
       inset: 0;
@@ -23,9 +32,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #1c1511;
+      background: #f6f8fc;
       transition: opacity .5s ease, visibility 0s linear .5s;
     }
+    [data-theme="dark"] #splash { background: #0c1425; }
     #splash.splash-hide { opacity: 0; visibility: hidden; }
     .splash-inner {
       position: relative;
@@ -33,7 +43,7 @@
       padding: 0 20px;
       max-width: 100%;
     }
-    /* Soft gold glow behind the logo */
+    /* Soft orange glow behind the logo */
     .splash-inner::before {
       content: "";
       position: absolute;
@@ -43,13 +53,13 @@
       height: 340px;
       max-width: 92vw;
       transform: translate(-50%, -50%);
-      background: radial-gradient(circle, rgba(196,154,85,.20) 0%, rgba(196,154,85,.06) 45%, transparent 70%);
+      background: radial-gradient(circle, rgba(249,115,22,.18) 0%, rgba(37,99,235,.07) 45%, transparent 70%);
       pointer-events: none;
       animation: splash-glow 1.2s ease .1s both;
     }
     @keyframes splash-glow { from { opacity: 0; } to { opacity: 1; } }
     .splash-eyebrow {
-      color: #c49a55;
+      color: #ea580c;
       font-size: .78rem;
       font-weight: 600;
       letter-spacing: .55em;
@@ -70,17 +80,19 @@
       letter-spacing: .02em;
       line-height: 1.25;
       white-space: nowrap;
-      color: #f1e4d1;
+      color: #0f172a;
     }
+    [data-theme="dark"] .splash-logo { color: #e2e8f0; }
     .splash-logo .ch {
       display: inline-block;
       opacity: 0;
       transform: translateY(16px);
       animation: splash-rise .55s cubic-bezier(.2,.7,.3,1) var(--d, 0s) forwards;
     }
-    .splash-logo .ch.gold { color: #c49a55; }
+    .splash-logo .ch.accent { color: #f97316; }
+    [data-theme="dark"] .splash-logo .ch.accent { color: #fb923c; }
     @keyframes splash-rise { to { opacity: 1; transform: translateY(0); } }
-    /* Gold shimmer sweep across the logo */
+    /* Orange shimmer sweep across the logo */
     .splash-logo::after {
       content: "";
       position: absolute;
@@ -88,7 +100,7 @@
       bottom: 0;
       left: 0;
       width: 45%;
-      background: linear-gradient(100deg, transparent, rgba(196,154,85,.55), transparent);
+      background: linear-gradient(100deg, transparent, rgba(249,115,22,.5), transparent);
       mix-blend-mode: screen;
       transform: translateX(-320%) skewX(-14deg);
       animation: splash-sweep 1s cubic-bezier(.4,0,.2,1) .8s forwards;
@@ -99,18 +111,19 @@
       width: min(220px, 58vw);
       height: 1px;
       margin: 20px auto 16px;
-      background: linear-gradient(90deg, transparent, #c49a55, transparent);
+      background: linear-gradient(90deg, transparent, #f97316, transparent);
       transform: scaleX(0);
       animation: splash-line .7s cubic-bezier(.4,0,.2,1) .5s forwards;
     }
     @keyframes splash-line { to { transform: scaleX(1); } }
     .splash-sub {
-      color: rgba(241,228,209,.72);
+      color: #64748b;
       font-size: .95rem;
       letter-spacing: .04em;
       opacity: 0;
       animation: splash-fade .6s ease 1s forwards;
     }
+    [data-theme="dark"] .splash-sub { color: #94a3b8; }
     @keyframes splash-fade { to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) {
       #splash { transition-duration: .2s; }
@@ -127,7 +140,7 @@
   <div id="splash" aria-hidden="true">
     <div class="splash-inner" dir="ltr">
       <div class="splash-eyebrow">MIRSAD</div>
-      <div class="splash-logo"><span class="ch" style="--d:.05s">E</span><span class="ch" style="--d:.09s">n</span><span class="ch" style="--d:.13s">g</span><span class="ch" style="--d:.17s">&nbsp;</span><span class="ch gold" style="--d:.21s">|</span><span class="ch gold" style="--d:.25s">|</span><span class="ch" style="--d:.29s">&nbsp;</span><span class="ch" style="--d:.33s">M</span><span class="ch" style="--d:.37s">o</span><span class="ch" style="--d:.41s">h</span><span class="ch" style="--d:.45s">a</span><span class="ch" style="--d:.49s">m</span><span class="ch" style="--d:.53s">e</span><span class="ch" style="--d:.57s">d</span><span class="ch" style="--d:.61s">&nbsp;</span><span class="ch" style="--d:.65s">R</span><span class="ch" style="--d:.69s">e</span><span class="ch" style="--d:.73s">d</span><span class="ch" style="--d:.77s">a</span></div>
+      <div class="splash-logo"><span class="ch" style="--d:.05s">E</span><span class="ch" style="--d:.09s">n</span><span class="ch" style="--d:.13s">g</span><span class="ch" style="--d:.17s">&nbsp;</span><span class="ch accent" style="--d:.21s">|</span><span class="ch accent" style="--d:.25s">|</span><span class="ch" style="--d:.29s">&nbsp;</span><span class="ch" style="--d:.33s">M</span><span class="ch" style="--d:.37s">o</span><span class="ch" style="--d:.41s">h</span><span class="ch" style="--d:.45s">a</span><span class="ch" style="--d:.49s">m</span><span class="ch" style="--d:.53s">e</span><span class="ch" style="--d:.57s">d</span><span class="ch" style="--d:.61s">&nbsp;</span><span class="ch" style="--d:.65s">R</span><span class="ch" style="--d:.69s">e</span><span class="ch" style="--d:.73s">d</span><span class="ch" style="--d:.77s">a</span></div>
       <div class="splash-line"></div>
       <div class="splash-sub">إدارة الماركت والمخزون</div>
     </div>
