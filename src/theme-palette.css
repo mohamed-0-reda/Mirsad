@@ -1,100 +1,181 @@
-/* ===== Mirsad palette enforcement: gold + vanilla latte + coffee only =====
-   Loaded after src/styles.css (see angular.json). This file re-pins every
-   remaining semantic / off-palette colour to the single theme, so no red,
-   violet, pink, bright green, blue or black leaks through Bootstrap defaults
-   or the older stacked rules in styles.css.
-   Palette: brand gold #b58a43 / #c49a55, coffee body #1c1511, vanilla #f1e4d1. */
+/* ===== Mirsad palette: colourful modern (orange/blue on light) =====
+   Loaded after src/styles.css (see angular.json). Re-pins Bootstrap's
+   semantic colours to natural, readable values and holds every
+   [data-theme="dark"] override for elements whose light values are
+   hardcoded in styles.css. The dark theme itself is only a variable swap
+   (see :root / [data-theme="dark"] in styles.css) plus the overrides below.
+   Palette: brand orange #f97316, blue #2563eb, pink #ec4899, teal #14b8a6,
+   amber #f59e0b; dark navy sidebar #0f172a; dark canvas #0c1425. */
 
 :root {
-  --brand: #b58a43;
-  --brand-rgb: 181, 138, 67;
-  --brand-dark: #8f672f;
-  --brand-soft: #3a2d20;
-  --sidebar-bg: #17110d;
-  --body-bg: #1c1511;
-  --border: #49382b;
-  --bs-primary: #b58a43;
-  --bs-primary-rgb: 181, 138, 67;
-  /* Bootstrap semantic colours re-pinned to warm coffee/gold tones, so
-     text-danger / bg-success / alert-* utilities never render red/green/blue. */
-  --bs-danger: #a3702f;
-  --bs-danger-rgb: 163, 112, 47;
-  --bs-danger-text-emphasis: #e0a458;
-  --bs-danger-bg-subtle: #33241a;
-  --bs-danger-border-subtle: #705633;
-  --bs-success: #c49a55;
-  --bs-success-rgb: 196, 154, 85;
-  --bs-success-text-emphasis: #f1e4d1;
-  --bs-success-bg-subtle: #2e2118;
-  --bs-success-border-subtle: #5a4431;
-  --bs-info: #d0aa6b;
-  --bs-info-rgb: 208, 170, 107;
-  --bs-info-text-emphasis: #e6c887;
-  --bs-info-bg-subtle: #2e2118;
-  --bs-info-border-subtle: #5a4431;
-  --bs-warning: #e0a458;
-  --bs-warning-rgb: 224, 164, 88;
-  --bs-warning-text-emphasis: #f2d6a3;
-  --bs-warning-bg-subtle: #3b2d1d;
-  --bs-warning-border-subtle: #705633;
+  /* Bootstrap semantic colours — natural, so text-danger / bg-success /
+     alert-* utilities render red/green/blue as users expect. */
+  --bs-danger: #ef4444;
+  --bs-danger-rgb: 239, 68, 68;
+  --bs-danger-text-emphasis: #991b1b;
+  --bs-danger-bg-subtle: #fee2e2;
+  --bs-danger-border-subtle: #fecaca;
+  --bs-success: #22c55e;
+  --bs-success-rgb: 34, 197, 94;
+  --bs-success-text-emphasis: #166534;
+  --bs-success-bg-subtle: #dcfce7;
+  --bs-success-border-subtle: #bbf7d0;
+  --bs-info: #2563eb;
+  --bs-info-rgb: 37, 99, 235;
+  --bs-info-text-emphasis: #1e40af;
+  --bs-info-bg-subtle: #dbeafe;
+  --bs-info-border-subtle: #bfdbfe;
+  --bs-warning: #f59e0b;
+  --bs-warning-rgb: 245, 158, 11;
+  --bs-warning-text-emphasis: #92400e;
+  --bs-warning-bg-subtle: #fef3c7;
+  --bs-warning-border-subtle: #fde68a;
 }
 
-/* Severity pills: expired is dark roast coffee, ok is vanilla — no red/green. */
-.sev-expired,
-.policy-badge.refuses {
-  color: #f0d9b5 !important;
-  background: #2b1d12 !important;
-}
-.sev-ok,
-.policy-badge.accepts,
-.status-completed {
-  color: #f1e4d1 !important;
-  background: #2e2118 !important;
+/* Secondary / light buttons follow the surface system. */
+.btn-outline-secondary,
+.btn-secondary {
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--surface-3);
 }
 
-/* Stat-card icon tones (mirror src/app/shared/stat-card/stat-card.ts). */
-.tone-danger {
-  color: #e0a458 !important;
-  background: #33241a !important;
-}
-.tone-success {
-  color: #f1e4d1 !important;
-  background: #2e2118 !important;
+.btn-outline-secondary:hover,
+.btn-secondary:hover {
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: #cbd5e1;
 }
 
-/* Alerts, toasts and validation: bronze/gold instead of red/green/blue. */
+/* Alerts and validation use the semantic colours. */
 .alert-danger {
-  color: #f0d9b5 !important;
-  background: #2e2118 !important;
-  border-color: #5a4431 !important;
+  color: #991b1b;
+  background: #fef2f2;
+  border-color: #fecaca;
 }
+
 .alert-success {
-  color: #f1e4d1 !important;
-  background: #2e2118 !important;
-  border-color: #5a4431 !important;
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
 }
-.toast-error {
-  border-inline-start-color: #a3702f !important;
+
+.alert-warning {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fde68a;
 }
-.toast-error i {
-  color: #e0a458 !important;
+
+.alert-info {
+  color: #1e40af;
+  background: #eff6ff;
+  border-color: #bfdbfe;
 }
+
 .form-control.ng-invalid.ng-touched,
 .form-select.ng-invalid.ng-touched {
-  border-color: #a3702f !important;
+  border-color: var(--red) !important;
 }
 
-/* Expiry alert banner + logout hover: deep coffee, never maroon/red. */
-.alert-banner.banner-danger {
-  background: linear-gradient(110deg, #3a2c20, #2b211a) !important;
-  border-color: #705633 !important;
+/* ===== Dark theme overrides (light values hardcoded in styles.css) ===== */
+[data-theme="dark"] {
+  --bs-danger-text-emphasis: #fca5a5;
+  --bs-danger-bg-subtle: rgba(239, 68, 68, 0.16);
+  --bs-danger-border-subtle: rgba(239, 68, 68, 0.4);
+  --bs-success-text-emphasis: #86efac;
+  --bs-success-bg-subtle: rgba(34, 197, 94, 0.16);
+  --bs-success-border-subtle: rgba(34, 197, 94, 0.4);
+  --bs-info-text-emphasis: #93c5fd;
+  --bs-info-bg-subtle: rgba(37, 99, 235, 0.18);
+  --bs-info-border-subtle: rgba(37, 99, 235, 0.4);
+  --bs-warning-text-emphasis: #fcd34d;
+  --bs-warning-bg-subtle: rgba(245, 158, 11, 0.16);
+  --bs-warning-border-subtle: rgba(245, 158, 11, 0.4);
 }
-.banner-danger .banner-icon {
-  color: #e0a458 !important;
-  background: #513d24 !important;
+
+[data-theme="dark"] .btn-light:hover {
+  background: var(--surface-3);
+  border-color: var(--border);
 }
-.btn-logout:hover {
-  color: #fff0dc !important;
-  background: #3a2b20 !important;
-  border-color: #8e7b67 !important;
+
+[data-theme="dark"] .btn-outline-secondary:hover,
+[data-theme="dark"] .btn-secondary:hover {
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .btn-close {
+  filter: invert(1) grayscale(1);
+  opacity: 0.8;
+}
+
+[data-theme="dark"] .form-select option {
+  color: var(--text);
+  background: var(--surface);
+}
+
+/* Light chevron for the dark select background. */
+[data-theme="dark"] .form-select {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><path fill='none' stroke='%23e2e8f0' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m3 6 5 5 5-5'/></svg>");
+}
+
+[data-theme="dark"] .input-group-text {
+  background: var(--surface-3);
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .alert-danger {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+[data-theme="dark"] .alert-success {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+[data-theme="dark"] .alert-warning {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+[data-theme="dark"] .alert-info {
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.16);
+  border-color: rgba(37, 99, 235, 0.4);
+}
+
+/* Dashboard alert banner on dark canvas. */
+[data-theme="dark"] .alert-banner {
+  background: var(--surface-2) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+[data-theme="dark"] .alert-banner.banner-danger {
+  background: rgba(239, 68, 68, 0.12) !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+}
+
+[data-theme="dark"] .banner-icon {
+  background: var(--amber-soft) !important;
+  color: #fbbf24 !important;
+}
+
+[data-theme="dark"] .banner-danger .banner-icon {
+  background: var(--red-soft) !important;
+  color: #f87171 !important;
+}
+
+[data-theme="dark"] .empty-icon {
+  color: #60a5fa;
+}
+
+/* Expiry alert banner + logout hover on dark canvas. */
+[data-theme="dark"] .btn-logout:hover {
+  background: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
 }
