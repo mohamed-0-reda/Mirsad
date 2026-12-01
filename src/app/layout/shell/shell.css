@@ -6,7 +6,9 @@
 
 .sidebar {
   position: fixed;
-  inset: 0 auto 0 0;
+  /* RTL (the app's direction): docked at the right (start) edge; the
+     off-canvas transform slides it right, off that edge. */
+  inset: 0 0 0 auto;
   z-index: 1050;
   width: var(--sidebar-width);
   height: 100dvh;
@@ -20,12 +22,23 @@
 }
 
 [dir="ltr"] .sidebar {
-  inset: 0 0 0 auto;
+  /* LTR: docked at the left edge; hidden by sliding left, off that edge. */
+  inset: 0 auto 0 0;
   transform: translateX(-105%);
 }
 
 .menu-open .sidebar {
   transform: translateX(0);
+}
+
+/* Desktop (≥992px): the sidebar is a docked panel, not a drawer — always
+   visible at its edge. (The menu button is hidden on desktop, so without
+   this the sidebar would stay translated off-canvas while .main still
+   reserves its width, leaving a blank strip.) */
+@media (min-width: 992px) {
+  .sidebar {
+    transform: translateX(0);
+  }
 }
 
 .brand {
