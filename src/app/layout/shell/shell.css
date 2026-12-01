@@ -34,13 +34,18 @@
   transform: translateX(0);
 }
 
-/* Desktop (≥992px): the sidebar is a docked panel, not a drawer — always
-   visible at its edge. (The menu button is hidden on desktop, so without
-   this the sidebar would stay translated off-canvas while .main still
-   reserves its width, leaving a blank strip.) */
+/* Desktop (≥992px): the sidebar is a docked panel whose visibility
+   follows .menu-open on the shell — the hamburger hides it and .main
+   expands to full width; clicking again docks it back at its edge
+   exactly as before. (No forced translateX(0) here: that made the
+   toggle a no-op on desktop.) */
 @media (min-width: 992px) {
-  .sidebar {
-    transform: translateX(0);
+  .shell .main {
+    padding-inline-start: 0;
+  }
+
+  .shell.menu-open .main {
+    padding-inline-start: var(--sidebar-width);
   }
 }
 
@@ -278,8 +283,10 @@
   display: none;
 }
 
+/* The hamburger is visible on desktop too: it collapses the docked
+   sidebar (and reopens it). On mobile it opens/closes the drawer. */
 .menu-toggle {
-  display: none;
+  display: inline-flex;
 }
 
 .global-search {

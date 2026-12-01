@@ -80,7 +80,11 @@ export class Shell {
   private readonly products = inject(ProductsService);
   private readonly movements = inject(MovementsService);
 
-  readonly menuOpen = signal(false);
+  /** Sidebar/drawer open state — one signal for desktop and mobile.
+      Starts open on desktop (≥992px: the docked sidebar is visible on
+      load, as before) and closed on mobile (the drawer stays hidden
+      until the hamburger opens it). */
+  readonly menuOpen = signal(window.innerWidth >= 992);
   readonly alertsOpen = signal(false);
   globalQuery = '';
 
@@ -189,7 +193,13 @@ export class Shell {
   }
 
   closeMenu(): void {
-    this.menuOpen.set(false);
+    // On desktop the sidebar is a docked panel, not a drawer: clicking
+    // a nav link must not collapse it — only the hamburger does that.
+    // On mobile the drawer overlays the content, so navigating away
+    // closes it.
+    if (window.innerWidth < 992) {
+      this.menuOpen.set(false);
+    }
   }
 
   search(): void {
