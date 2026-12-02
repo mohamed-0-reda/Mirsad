@@ -183,6 +183,17 @@ export class MovementsService {
     );
   }
 
+  /** Attaches (or replaces) the evidence photo of a return record. */
+  async setReturnPhoto(id: string, photoUrl: string): Promise<void> {
+    this.auth.assert('returns.record');
+    const record = this.returns().find((r) => r.id === id);
+    if (!record) throw new Error('المرتجع غير موجود');
+    const updated: ReturnRecord = { ...record, photoUrl, updatedAt: nowIso() };
+    await this.db.returns.put(updated);
+    this.returns.update((list) => list.map((r) => (r.id === id ? updated : r)));
+    this.activity.log('إرفاق صورة مرتجع', `${record.quantity} × ${record.productName}`);
+  }
+
   /** Applies counted quantities to the batches and stores the review with the employee's name. */
   async saveReview(items: StockReviewItem[], notes: string, employeeName: string, date: string): Promise<StockReview> {
     this.auth.assert('review.record');

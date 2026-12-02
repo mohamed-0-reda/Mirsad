@@ -153,6 +153,19 @@ export class ProductsService {
     this.activityLog.log('تعديل منتج', product.name, 'product', product.id);
   }
 
+  /**
+   * Sets (or replaces) the product photo. Gated on `product.add` — not
+   * `product.edit` — so employees can add photos too (approved scope).
+   */
+  async setProductPhoto(id: string, imageUrl: string): Promise<void> {
+    this.auth.assert('product.add');
+    const existing = await this.db.products.get(id);
+    if (!existing) throw new Error('المنتج غير موجود');
+    await this.db.products.put({ ...existing, imageUrl, updatedAt: nowIso() });
+    await this.reload();
+    this.activity.log('إضافة صورة منتج', existing.name);
+  }
+
   /** Deletes the product together with its batches. Movement history keeps product names as snapshots. */
   async deleteProduct(id: string): Promise<void> {
     this.auth.assert('product.delete');

@@ -45,6 +45,8 @@ export interface Product {
   notes: string;
   /** Purchase/cost price (سعر التكلفة) from the returns sheet; undefined when unknown. */
   costPrice?: number;
+  /** Public URL of the product photo in Supabase Storage (optional). */
+  imageUrl?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -145,6 +147,8 @@ export interface ReturnRecord {
   recordedByName: string;
   createdAt: string;
   updatedAt: string;
+  /** Public URL of the return evidence photo in Supabase Storage (optional). */
+  photoUrl?: string;
 }
 
 export interface StockReviewItem {
