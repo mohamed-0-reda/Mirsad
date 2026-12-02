@@ -142,6 +142,23 @@ export class Dashboard {
   readonly pendingReturns = computed(() =>
     this.movements.returns().filter((r) => r.status === 'pending').slice(0, 8),
   );
+  /** Live totals of all pending returns (count, pieces, value from products.cost_price) — shown in the pending-returns card. */
+  readonly pendingReturnsSummary = computed(() => {
+    const costByProduct = new Map(this.productsService.products().map((p) => [p.id, p.costPrice ?? 0]));
+    let quantity = 0;
+    let value = 0;
+    const pending = this.movements.returns().filter((r) => r.status === 'pending');
+    for (const r of pending) {
+      quantity += r.quantity;
+      value += Math.round((costByProduct.get(r.productId) ?? 0) * r.quantity * 100) / 100;
+    }
+    return { count: pending.length, quantity, value: Math.round(value * 100) / 100 };
+  });
+
+  /** Money with exactly 2 decimals, Latin digits — matches the Excel export totals. */
+  fmtMoney(n: number): string {
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
   readonly recentActivity = computed(() => this.activity.activity().slice(0, 8));
   readonly isEmpty = computed(() => this.rows().length === 0);
   readonly currency = computed(() => this.settings.settings().currency);

@@ -308,6 +308,11 @@
             </tbody>
           </table>
         </div>
+        <div class="card-footer d-flex flex-wrap gap-2 gap-md-4">
+          <span class="small">إجمالي المعلقة: <strong>{{ pendingReturnsSummary().count | num }}</strong> مرتجع</span>
+          <span class="small"><strong>{{ pendingReturnsSummary().quantity | num }}</strong> قطعة</span>
+          <span class="small">القيمة: <strong>{{ fmtMoney(pendingReturnsSummary().value) }}</strong> {{ currency() }}</span>
+        </div>
       </div>
     </div>
   </div>

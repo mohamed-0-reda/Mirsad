@@ -98,6 +98,26 @@ function round2(n: number): number {
       <div class="card border-0 shadow-sm">
         <div class="card-body">
           <h5>سجل المرتجعات</h5>
+          <div class="returns-summary" role="status" aria-label="ملخص المرتجعات المعلقة">
+            <div class="summary-stat">
+              <span class="summary-label">المرتجعات المعلقة</span>
+              <strong class="summary-value">{{ fmtInt(pendingSummary.count) }}</strong>
+              <span class="summary-unit">مرتجع</span>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-label">إجمالي الكمية</span>
+              <strong class="summary-value">{{ fmtInt(pendingSummary.quantity) }}</strong>
+              <span class="summary-unit">قطعة</span>
+            </div>
+            <div class="summary-stat summary-stat--value">
+              <span class="summary-label">إجمالي القيمة</span>
+              <strong class="summary-value">{{ fmtMoney(pendingSummary.value) }}</strong>
+              <span class="summary-unit">ج.م</span>
+            </div>
+          </div>
+          @if (hasActiveFilters) {
+            <p class="text-muted small mt-0 mb-3">الأرقام أعلاه حسب الفلاتر الحالية</p>
+          }
           <div class="d-flex flex-wrap align-items-end gap-3 mb-3">
             <div class="position-relative flex-grow-1" style="max-width: 420px">
               <label class="form-label">بحث باسم المورد</label>
@@ -266,6 +286,61 @@ function round2(n: number): number {
           display: none;
         }
       }
+      /* Pending-returns summary: count + total qty + total value, live from the loaded data. */
+      .returns-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin: 0.75rem 0 1rem;
+      }
+      .summary-stat {
+        background: var(--surface-3);
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 0.75rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        min-width: 0;
+      }
+      .summary-label {
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+      .summary-value {
+        font-size: 1.35rem;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+      .summary-unit {
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+      .summary-stat--value {
+        border-color: var(--brand);
+      }
+      .summary-stat--value .summary-value {
+        color: var(--brand-dark);
+      }
+      /* Narrow screens: stack the three stats so nothing clips or overflows. */
+      @media (max-width: 560px) {
+        .returns-summary {
+          grid-template-columns: 1fr;
+          gap: 0.5rem;
+        }
+        .summary-stat {
+          flex-direction: row;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 0.5rem;
+          padding: 0.6rem 0.85rem;
+        }
+        .summary-value {
+          font-size: 1.15rem;
+        }
+      }
     `,
   ],
 })
@@ -408,6 +483,34 @@ export class Returns {
   supplierNameOf(r: ReturnRecord): string {
     const id = this.supplierIdOf(r);
     return id ? this.companies.nameOf(id) : '—';
+  }
+
+  /**
+   * Pending-returns summary (count, total pieces, total value) over the
+   * current filtered view — with no filters active this is the whole pending
+   * set (520 مرتجع / 1356 قطعة / 58,612.90 ج.م). Value mirrors the Excel
+   * export exactly: per-row round2(costPrice × quantity), summed.
+   */
+  get pendingSummary(): { count: number; quantity: number; value: number } {
+    const rows = this.filteredReturns.filter((r) => r.status === 'pending');
+    let quantity = 0;
+    let value = 0;
+    for (const r of rows) {
+      quantity += r.quantity;
+      const cost = this.costPriceOf(r);
+      if (cost !== null) value += round2(cost * r.quantity);
+    }
+    return { count: rows.length, quantity, value: round2(value) };
+  }
+
+  /** Integer with thousands separators, Latin digits. */
+  fmtInt(n: number): string {
+    return n.toLocaleString('en-US');
+  }
+
+  /** Money with exactly 2 decimals, Latin digits — matches the Excel export totals. */
+  fmtMoney(n: number): string {
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   /**
