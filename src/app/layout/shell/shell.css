@@ -314,6 +314,13 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   font-size: 0.92rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.global-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 .global-search input:focus {
@@ -703,17 +710,21 @@
   }
 
   .menu-toggle {
-    order: 3;
+    order: 2;
   }
 
+  /* Search gets its own full-width row with the quick-add button: at
+     flex 1 1 0 it was squeezed to a ~40px sliver on the title row and
+     typed text was invisible. */
   .global-search {
     order: 3;
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
   }
 
   .btn-quick-add {
     order: 3;
+    flex: 0 0 auto;
   }
 
   .topbar-chips {
