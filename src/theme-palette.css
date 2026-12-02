@@ -148,6 +148,15 @@
   border-color: rgba(37, 99, 235, 0.4);
 }
 
+/* Dark tables: Bootstrap colours every cell through --bs-table-color
+   (derived from --bs-body-color). The variables are pinned in styles.css,
+   but pin the cell colour explicitly too — on the user's phone the
+   returns rows rendered black-on-dark, so cells must never depend on
+   that variable chain alone. */
+[data-theme="dark"] .table > :not(caption) > * > * {
+  color: var(--text);
+}
+
 /* Dashboard alert banner on dark canvas. */
 [data-theme="dark"] .alert-banner {
   background: var(--surface-2) !important;
@@ -179,3 +188,4 @@
   background: rgba(239, 68, 68, 0.14) !important;
   border-color: rgba(239, 68, 68, 0.4) !important;
 }
+

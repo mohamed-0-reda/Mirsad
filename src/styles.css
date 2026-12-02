@@ -93,6 +93,17 @@
   --bs-body-color: #e2e8f0;
   --bs-body-bg: #0c1425;
   --bs-border-color: #1e2d4d;
+  /* Bootstrap companions the app never defined: every Bootstrap utility
+     built on rgba(var(--bs-body-color-rgb), …) — .text-muted, .text-body,
+     emphasis, card-cap tints — fell back to Bootstrap's light default
+     (33, 37, 41) and rendered near-black on the dark canvas. Pin the
+     dark RGB values so the whole Bootstrap family follows the theme. */
+  --bs-body-color-rgb: 226, 232, 240;
+  --bs-body-bg-rgb: 12, 20, 37;
+  --bs-emphasis-color: #f8fafc;
+  --bs-emphasis-color-rgb: 248, 250, 252;
+  --bs-secondary-color: #94a3b8;
+  --bs-secondary-color-rgb: 148, 163, 184;
 }
 
 body {
@@ -1160,3 +1171,4 @@ hr {
 
 .row-warning td { animation: expiry-pulse-soft 2.8s ease-in-out infinite; }
 .row-critical td { animation: expiry-pulse-strong 2.1s ease-in-out infinite; }
+
