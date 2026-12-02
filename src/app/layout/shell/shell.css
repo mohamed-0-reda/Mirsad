@@ -17,6 +17,8 @@
   height: 100dvh;
   display: flex;
   flex-direction: column;
+  /* The nav scrolls internally; nothing inside the drawer may spill sideways. */
+  overflow: hidden;
   padding: 1.25rem 1rem;
   color: var(--text-invert);
   background: linear-gradient(180deg, var(--sidebar-bg) 0%, var(--sidebar-bg-2) 100%);
@@ -54,6 +56,8 @@
   align-items: center;
   gap: 0.7rem;
   padding: 0 0.4rem 1rem;
+  /* Pinned at the top: the nav below takes the remaining height and scrolls. */
+  flex-shrink: 0;
 }
 
 .brand-logo {
@@ -82,11 +86,21 @@
 
 .nav {
   flex: 1 1 auto;
+  /* min-height: 0 lets this flex child shrink inside the 100dvh drawer so it
+     scrolls internally instead of pushing the footer off-screen. */
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  /* Bootstrap's .nav sets flex-wrap: wrap — in a column flex this wraps the
+     items into a second column (and, with overflow-y: auto, overflow-x
+     computes to auto, producing the horizontal scrollbar pill). Never wrap. */
+  flex-wrap: nowrap;
   gap: 0.25rem;
   padding: 0.25rem 0.35rem;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .nav-heading {
@@ -94,17 +108,28 @@
   color: #64748b;
   font-size: 0.78rem;
   font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .nav-link {
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  min-width: 0;
   padding: 0.6rem 0.75rem;
   color: #cbd5e1;
   border-radius: 0.75rem;
   font-weight: 600;
   text-decoration: none;
+}
+
+.nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .nav-link i {
@@ -147,6 +172,8 @@
   gap: 0.55rem;
   padding-top: 0.75rem;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+  /* Pinned at the bottom: never shrinks or scrolls away with the nav. */
+  flex-shrink: 0;
 }
 
 .user-chip {
