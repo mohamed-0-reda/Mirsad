@@ -54,6 +54,7 @@ const NAV: NavSection[] = [
     heading: 'التقارير والإدارة',
     items: [
       { label: 'التقارير', icon: 'bi-file-earmark-bar-graph', link: '/reports', perm: 'reports.view' },
+      { label: 'سجل النشاط', icon: 'bi-clock-history', link: '/activity-log', perm: 'activity.view' },
       { label: 'الموظفون', icon: 'bi-people', link: '/employees', perm: 'employees.manage' },
       { label: 'النسخ الاحتياطي', icon: 'bi-cloud-arrow-up-fill', link: '/backup', perm: 'backup.manage' },
       { label: 'الإعدادات', icon: 'bi-gear', link: '/settings', perm: 'settings.manage' },

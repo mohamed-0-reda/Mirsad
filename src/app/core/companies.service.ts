@@ -1,7 +1,8 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { ActivityLogService } from './activity-log.service';
+import { ActivityService } from './activity.service';
 import { AuthService } from './auth.service';
 import { DataService } from './db.service';
-import { ActivityService } from './activity.service';
 import { Company } from './models';
 import { nowIso, uid } from './util';
 
@@ -12,6 +13,7 @@ export class CompaniesService {
   private readonly db = inject(DataService);
   private readonly auth = inject(AuthService);
   private readonly activity = inject(ActivityService);
+  private readonly activityLog = inject(ActivityLogService);
 
   readonly companies = signal<Company[]>([]);
 
@@ -35,6 +37,7 @@ export class CompaniesService {
     await this.db.companies.add(company);
     await this.reload();
     this.activity.log('إضافة شركة', company.name);
+    this.activityLog.log('إضافة شركة', company.name, 'company', company.id);
     return company;
   }
 
@@ -46,6 +49,7 @@ export class CompaniesService {
     await this.db.companies.put(company);
     await this.reload();
     this.activity.log('تعديل شركة', company.name);
+    this.activityLog.log('تعديل شركة', company.name, 'company', company.id);
   }
 
   async remove(id: string): Promise<void> {
@@ -57,6 +61,7 @@ export class CompaniesService {
     await this.db.companies.delete(id);
     await this.reload();
     this.activity.log('حذف شركة', existing.name);
+    this.activityLog.log('حذف شركة', existing.name, 'company', existing.id);
   }
 }
 

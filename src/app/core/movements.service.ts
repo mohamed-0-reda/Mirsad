@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { ActivityLogService } from './activity-log.service';
 import { ActivityService } from './activity.service';
 import { AuthService } from './auth.service';
 import { CompaniesService } from './companies.service';
@@ -41,6 +42,7 @@ export class MovementsService {
   private readonly companies = inject(CompaniesService);
   private readonly products = inject(ProductsService);
   private readonly activity = inject(ActivityService);
+  private readonly activityLog = inject(ActivityLogService);
 
   readonly waste = signal<WasteRecord[]>([]);
   readonly returns = signal<ReturnRecord[]>([]);
@@ -96,6 +98,12 @@ export class MovementsService {
     await this.products.reloadBatches();
     this.waste.update((list) => [record, ...list]);
     this.activity.log('تسجيل هالك', `${input.quantity} × ${record.productName} — ${wasteReasonLabel(input.reason)}`);
+    this.activityLog.log(
+      'تسجيل هالك',
+      `${input.quantity} × ${record.productName} — ${wasteReasonLabel(input.reason)}`,
+      'waste',
+      record.id,
+    );
     return record;
   }
 
@@ -138,6 +146,12 @@ export class MovementsService {
     await this.products.reloadBatches();
     this.returns.update((list) => [record, ...list]);
     this.activity.log('تسجيل مرتجع', `${input.quantity} × ${record.productName} — ${row.companyName}`);
+    this.activityLog.log(
+      'تسجيل مرتجع',
+      `${input.quantity} × ${record.productName} — ${row.companyName}`,
+      'return',
+      record.id,
+    );
     return record;
   }
 
@@ -161,17 +175,12 @@ export class MovementsService {
       status === 'completed' ? 'تأكيد مرتجع' : 'إلغاء مرتجع',
       `${record.quantity} × ${record.productName}`,
     );
-  }
-
-  /** Attaches (or replaces) the evidence photo of a return record. */
-  async setReturnPhoto(id: string, photoUrl: string): Promise<void> {
-    this.auth.assert('returns.record');
-    const record = this.returns().find((r) => r.id === id);
-    if (!record) throw new Error('المرتجع غير موجود');
-    const updated: ReturnRecord = { ...record, photoUrl, updatedAt: nowIso() };
-    await this.db.returns.put(updated);
-    this.returns.update((list) => list.map((r) => (r.id === id ? updated : r)));
-    this.activity.log('إرفاق صورة مرتجع', `${record.quantity} × ${record.productName}`);
+    this.activityLog.log(
+      status === 'completed' ? 'تأكيد مرتجع' : 'إلغاء مرتجع',
+      `${record.quantity} × ${record.productName}`,
+      'return',
+      record.id,
+    );
   }
 
   /** Applies counted quantities to the batches and stores the review with the employee's name. */
@@ -202,6 +211,12 @@ export class MovementsService {
     this.activity.log(
       'مراجعة كميات',
       `${items.length} صنف بواسطة ${review.recordedByName} — ${changed ? `تعديل ${changed} صنف` : 'مطابق'}`,
+    );
+    this.activityLog.log(
+      'مراجعة كميات',
+      `${items.length} صنف بواسطة ${review.recordedByName} — ${changed ? `تعديل ${changed} صنف` : 'مطابق'}`,
+      'review',
+      review.id,
     );
     return review;
   }

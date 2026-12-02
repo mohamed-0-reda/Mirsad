@@ -71,6 +71,12 @@ export const routes: Routes = [
         canActivate: [permissionGuard('settings.manage')],
         loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),
       },
+      {
+        path: 'activity-log',
+        title: 'سجل النشاط | Mirsad',
+        canActivate: [permissionGuard('activity.view')],
+        loadComponent: () => import('./pages/activity-log/activity-log').then((m) => m.ActivityLog),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

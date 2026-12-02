@@ -32,6 +32,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'employees.manage': 'إدارة الموظفين',
   'backup.manage': 'النسخ الاحتياطي',
   'settings.manage': 'الإعدادات',
+  'activity.view': 'سجل النشاط',
 };
 
 /** What an employee may do unless the admin grants otherwise (see UserPermissions). */
@@ -48,6 +49,7 @@ const EMPLOYEE_DEFAULT: Record<Permission, boolean> = {
   'employees.manage': false,
   'backup.manage': false,
   'settings.manage': false,
+  'activity.view': false,
 };
 
 const ADMIN_PERMISSIONS: UserPermissions = { canEditProducts: true, canViewReports: true };

@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { ActivityLogService } from './activity-log.service';
 import { ActivityService } from './activity.service';
 import { AuthService } from './auth.service';
 import { CompaniesService } from './companies.service';
@@ -51,6 +52,7 @@ export class ProductsService {
   private readonly companies = inject(CompaniesService);
   private readonly settings = inject(SettingsService);
   private readonly activity = inject(ActivityService);
+  private readonly activityLog = inject(ActivityLogService);
 
   readonly products = signal<Product[]>([]);
   readonly batches = signal<Batch[]>([]);
@@ -131,6 +133,12 @@ export class ProductsService {
     });
     await this.reload();
     this.activity.log('إضافة منتج', first ? `${product.name} — ${first.quantity} ${product.unit}` : product.name);
+    this.activityLog.log(
+      'إضافة منتج',
+      first ? `${product.name} — ${first.quantity} ${product.unit}` : product.name,
+      'product',
+      product.id,
+    );
     return product;
   }
 
@@ -142,19 +150,7 @@ export class ProductsService {
     await this.db.products.put(product);
     await this.reload();
     this.activity.log('تعديل منتج', product.name);
-  }
-
-  /**
-   * Sets (or replaces) the product photo. Gated on `product.add` — not
-   * `product.edit` — so employees can add photos too (approved scope).
-   */
-  async setProductPhoto(id: string, imageUrl: string): Promise<void> {
-    this.auth.assert('product.add');
-    const existing = await this.db.products.get(id);
-    if (!existing) throw new Error('المنتج غير موجود');
-    await this.db.products.put({ ...existing, imageUrl, updatedAt: nowIso() });
-    await this.reload();
-    this.activity.log('إضافة صورة منتج', existing.name);
+    this.activityLog.log('تعديل منتج', product.name, 'product', product.id);
   }
 
   /** Deletes the product together with its batches. Movement history keeps product names as snapshots. */
@@ -168,6 +164,7 @@ export class ProductsService {
     });
     await this.reload();
     this.activity.log('حذف منتج', existing.name);
+    this.activityLog.log('حذف منتج', existing.name, 'product', existing.id);
   }
 
   /** Receives a new batch (lot) for an existing product. */
@@ -179,6 +176,7 @@ export class ProductsService {
     await this.db.batches.add(batch);
     await this.reloadBatches();
     this.activity.log('إضافة دفعة', `${batch.quantity} × ${product.name} — تنتهي ${batch.expiry}`);
+    this.activityLog.log('إضافة دفعة', `${batch.quantity} × ${product.name} — تنتهي ${batch.expiry}`, 'batch', batch.id);
     return batch;
   }
 

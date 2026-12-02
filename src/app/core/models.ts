@@ -13,7 +13,8 @@ export type Permission =
   | 'reports.view'
   | 'employees.manage'
   | 'backup.manage'
-  | 'settings.manage';
+  | 'settings.manage'
+  | 'activity.view';
 
 export interface UserPermissions {
   canEditProducts: boolean;
@@ -44,8 +45,6 @@ export interface Product {
   notes: string;
   /** Purchase/cost price (سعر التكلفة) from the returns sheet; undefined when unknown. */
   costPrice?: number;
-  /** Public URL of the product photo in Supabase Storage (optional). */
-  imageUrl?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -146,8 +145,6 @@ export interface ReturnRecord {
   recordedByName: string;
   createdAt: string;
   updatedAt: string;
-  /** Public URL of the return evidence photo in Supabase Storage (optional). */
-  photoUrl?: string;
 }
 
 export interface StockReviewItem {
@@ -177,6 +174,18 @@ export interface Activity {
   userName: string;
   action: string;
   details: string;
+}
+
+/** One row of the admin audit log (table `activity_log`). */
+export interface ActivityLog {
+  id: string;
+  userId: string | null;
+  username: string;
+  action: string;
+  entityType: string | null;
+  entityId: string | null;
+  details: string;
+  createdAt: string;
 }
 
 export interface AppSettings {
