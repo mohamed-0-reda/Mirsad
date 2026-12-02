@@ -98,3 +98,63 @@
     height: 40px;
   }
 }
+
+/* ---- Mobile (≤991px): product names wrap instead of truncating ----
+   The table scrolls horizontally with a sticky actions column, so a long
+   single-line name slides underneath that column and can never be read in
+   full. Cap the product column and let the name wrap to 3 lines. */
+@media (max-width: 991.98px) {
+  .table-responsive .table td:first-child {
+    max-width: 230px;
+  }
+
+  .product-cell {
+    align-items: flex-start;
+  }
+
+  .product-cell-text {
+    min-width: 0;
+    max-width: 200px;
+  }
+
+  .product-cell-text .cell-title {
+    white-space: normal;
+    overflow-wrap: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.45;
+  }
+
+  .product-cell-text .cell-sub {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  /* Roomier action buttons: a 2×2 grid of 36px touch targets instead of
+     four cramped 30px buttons with a 4px gap. */
+  .table-responsive .table td:last-child .product-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 36px);
+    gap: 6px;
+    justify-content: end;
+  }
+
+  .table-responsive .table td:last-child .product-actions .btn-icon-sm {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .table-responsive .table td:first-child {
+    max-width: 190px;
+  }
+
+  .product-cell-text {
+    max-width: 160px;
+  }
+}

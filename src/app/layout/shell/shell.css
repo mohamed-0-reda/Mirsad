@@ -542,9 +542,8 @@
   display: none;
 }
 
-/* Mobile bottom navigation and the floating theme button: desktop hides them. */
-.bottom-nav,
-.theme-fab {
+/* Mobile bottom navigation: desktop hides it. */
+.bottom-nav {
   display: none;
 }
 
@@ -753,13 +752,10 @@
     display: none;
   }
 
-  /* Bottom clearance must clear the floating theme button too: the FAB
-     sits at bottom 72px + safe-area and is 48px tall (top edge ≈120px),
-     so the old 4.75rem only cleared the bottom nav — the FAB covered
-     the last ~44px of content (e.g. the dashboard returns-card footer
-     value). 8.5rem = 136px clears the FAB with breathing room. */
+  /* Bottom clearance only has to clear the fixed bottom nav now that the
+     floating theme button is gone (its toggle lives in the bottom nav). */
   .content {
-    padding: 0.75rem 0.9rem calc(8.5rem + env(safe-area-inset-bottom));
+    padding: 0.75rem 0.9rem calc(4.75rem + env(safe-area-inset-bottom));
   }
 
   .bottom-nav {
@@ -800,26 +796,12 @@
     background: var(--blue-soft);
   }
 
-  .theme-fab {
-    position: fixed;
-    bottom: calc(72px + env(safe-area-inset-bottom));
-    inset-inline-start: 12px;
-    z-index: 1045;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    color: #ea580c;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    box-shadow: var(--shadow-lg);
-    font-size: 1.25rem;
-  }
-
-  [data-theme="dark"] .theme-fab {
-    color: #fb923c;
+  /* The theme toggle in the bottom nav is a <button>, not a link. */
+  button.bottom-nav-link {
+    background: none;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
   }
 }
 

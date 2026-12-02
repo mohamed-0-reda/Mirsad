@@ -244,16 +244,17 @@
       <i class="bi bi-building"></i>
       <span>الموردون</span>
     </a>
+    <!-- Day/night toggle lives in the bottom nav — never a floating button
+         over the content and never an icon in the header. -->
+    <button
+      type="button"
+      class="bottom-nav-link"
+      (click)="toggleTheme()"
+      [attr.aria-pressed]="darkMode()"
+      [attr.aria-label]="darkMode() ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'"
+    >
+      <i class="bi" [class.bi-moon-stars]="darkMode()" [class.bi-sun]="!darkMode()"></i>
+      <span>المظهر</span>
+    </button>
   </nav>
-
-  <!-- Mobile day/night floating button — never an icon in the header. -->
-  <button
-    type="button"
-    class="theme-fab"
-    (click)="toggleTheme()"
-    [attr.aria-pressed]="darkMode()"
-    [attr.aria-label]="darkMode() ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'"
-  >
-    <i class="bi" [class.bi-moon-stars]="darkMode()" [class.bi-sun]="!darkMode()"></i>
-  </button>
 </div>
