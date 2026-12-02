@@ -14,6 +14,7 @@ import { AuthService } from '../../core/auth.service';
 import { CompaniesService } from '../../core/companies.service';
 import { ExportColumn, ExportService } from '../../core/export.service';
 import { PRODUCT_CATEGORIES, PRODUCT_UNITS } from '../../core/models';
+import { PhotoService } from '../../core/photo.service';
 import { BatchInput, ProductInput, ProductRow, ProductsService } from '../../core/products.service';
 import { errorMessage, normalizeAr, paginate, SEVERITY_META, todayStr } from '../../core/util';
 import { DialogService } from '../../shared/confirm-host/dialog.service';
@@ -83,6 +84,7 @@ export class Products {
   private readonly celebration = inject(CelebrationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly exporter = inject(ExportService);
+  private readonly photos = inject(PhotoService);
 
   /** Bound from the URL (?q=, ?status=, ?new=1). */
   readonly q = input<string>();
@@ -111,6 +113,10 @@ export class Products {
   readonly batchOpen = signal(false);
   readonly batchProduct = signal<ProductRow | null>(null);
   readonly scanOpen = signal(false);
+
+  /** Product the next photo attaches to + the row currently uploading. */
+  readonly photoTarget = signal<ProductRow | null>(null);
+  readonly photoUploadingId = signal<string | null>(null);
 
   private readonly exportColumns: ExportColumn<ProductRow>[] = [
     { header: 'المنتج', value: (r) => r.name, width: 34 },
@@ -332,6 +338,33 @@ export class Products {
       this.toast.success('تم حذف المنتج');
     } catch (err) {
       this.toast.error(errorMessage(err));
+    }
+  }
+
+  // ---------- product photo ----------
+  /** Opens the camera / file picker for this product's photo. */
+  pickPhoto(row: ProductRow, input: HTMLInputElement): void {
+    this.photoTarget.set(row);
+    input.click();
+  }
+
+  async onPhotoSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const row = this.photoTarget();
+    input.value = '';
+    if (!file || !row) return;
+    this.photoUploadingId.set(row.id);
+    try {
+      const url = await this.photos.upload(file, 'products', row.id);
+      await this.products.setProductPhoto(row.id, url);
+      this.cdr.detectChanges();
+      this.toast.success('تمت إضافة صورة المنتج');
+    } catch (err) {
+      this.toast.error(errorMessage(err));
+    } finally {
+      this.photoUploadingId.set(null);
+      this.photoTarget.set(null);
     }
   }
 

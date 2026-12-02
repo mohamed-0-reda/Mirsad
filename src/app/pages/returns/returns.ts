@@ -4,6 +4,7 @@ import { CompaniesService } from '../../core/companies.service';
 import { ExportColumn, ExportService } from '../../core/export.service';
 import { Company, RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel, ReturnStatus } from '../../core/models';
 import { MovementsService } from '../../core/movements.service';
+import { PhotoService } from '../../core/photo.service';
 import { ProductsService } from '../../core/products.service';
 import { errorMessage, todayStr } from '../../core/util';
 import { CelebrationService } from '../../shared/celebration/celebration.service';
@@ -186,19 +187,43 @@ function round2(n: number): number {
                 @for (x of filteredReturns; track x.id) {
                   <tr>
                     <td>{{ x.date }}</td>
-                    <td>{{ x.productName }}</td>
+                    <td>
+                      <span class="d-inline-flex align-items-center gap-2">
+                        @if (x.photoUrl) {
+                          <a [href]="x.photoUrl" target="_blank" rel="noopener" title="عرض صورة المرتجع">
+                            <img [src]="x.photoUrl" class="return-thumb" alt="" loading="lazy" />
+                          </a>
+                        }
+                        {{ x.productName }}
+                      </span>
+                    </td>
                     <td>{{ sourceLabel(x.notes) }}</td>
                     <td>{{ x.quantity }}</td>
                     <td>{{ statusLabel[x.status] }}</td>
                     <td>
-                      @if (x.status === 'pending') {
-                        <button class="btn btn-sm btn-success me-1" (click)="status(x.id, 'completed')">
-                          تم القيد
+                      <span class="d-inline-flex flex-wrap gap-1">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-secondary"
+                          title="إرفاق صورة (دليل المرتجع)"
+                          (click)="pickReturnPhoto(x, returnPhotoInput)"
+                          [disabled]="photoUploadingId() === x.id"
+                        >
+                          @if (photoUploadingId() === x.id) {
+                            <span class="spinner-border spinner-border-sm"></span>
+                          } @else {
+                            <i class="bi bi-camera"></i>
+                          }
                         </button>
-                        <button class="btn btn-sm btn-outline-danger" (click)="status(x.id, 'cancelled')">
-                          إلغاء وإرجاع للمخزون
-                        </button>
-                      }
+                        @if (x.status === 'pending') {
+                          <button class="btn btn-sm btn-success" (click)="status(x.id, 'completed')">
+                            تم القيد
+                          </button>
+                          <button class="btn btn-sm btn-outline-danger" (click)="status(x.id, 'cancelled')">
+                            إلغاء وإرجاع للمخزون
+                          </button>
+                        }
+                      </span>
                     </td>
                   </tr>
                 } @empty {
@@ -213,6 +238,15 @@ function round2(n: number): number {
           </div>
         </div>
       </div>
+      <!-- Return evidence photo: phone camera (capture) or file picker -->
+      <input
+        #returnPhotoInput
+        type="file"
+        accept="image/*"
+        capture="environment"
+        class="d-none"
+        (change)="onReturnPhotoSelected($event)"
+      />
     </section>
   `,
   styles: [
@@ -341,6 +375,23 @@ function round2(n: number): number {
           font-size: 1.15rem;
         }
       }
+      /* Return evidence photo thumbnail in the table. */
+      .return-thumb {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        border-radius: 0.5rem;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        flex-shrink: 0;
+        display: block;
+      }
+      @media (max-width: 560px) {
+        .return-thumb {
+          width: 36px;
+          height: 36px;
+        }
+      }
     `,
   ],
 })
@@ -349,6 +400,7 @@ export class Returns {
   readonly movements = inject(MovementsService);
   readonly companies = inject(CompaniesService);
   private readonly exporter = inject(ExportService);
+  private readonly photos = inject(PhotoService);
   private readonly toast = inject(ToastService);
   private readonly celebration = inject(CelebrationService);
   readonly statusLabel = RETURN_STATUS_LABEL;
@@ -365,6 +417,10 @@ export class Returns {
   selectedSupplierId = '';
   supplierDropdownOpen = false;
   policyFilter: PolicyFilter = 'all';
+
+  /** Return the next photo attaches to + the row currently uploading. */
+  photoTarget: ReturnRecord | null = null;
+  readonly photoUploadingId = signal('');
 
   /** Batch rows narrowed by the typed barcode (exact match first, then contains). */
   get filteredBatchRows() {
@@ -595,6 +651,31 @@ export class Returns {
       await this.movements.setReturnStatus(id, status);
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'حدث خطأ');
+    }
+  }
+
+  /** Opens the camera / file picker to attach an evidence photo to this return. */
+  pickReturnPhoto(row: ReturnRecord, input: HTMLInputElement): void {
+    this.photoTarget = row;
+    input.click();
+  }
+
+  async onReturnPhotoSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const row = this.photoTarget;
+    input.value = '';
+    if (!file || !row) return;
+    this.photoUploadingId.set(row.id);
+    try {
+      const url = await this.photos.upload(file, 'returns', row.id);
+      await this.movements.setReturnPhoto(row.id, url);
+      this.toast.success('تم إرفاق صورة المرتجع');
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : 'حدث خطأ');
+    } finally {
+      this.photoUploadingId.set('');
+      this.photoTarget = null;
     }
   }
 

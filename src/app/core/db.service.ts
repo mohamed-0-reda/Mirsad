@@ -267,6 +267,7 @@ const productToApp = (row: Row): Product => ({
   minQuantity: (row.min_stock_alert as number) ?? 0,
   notes: (row.notes as string) ?? '',
   costPrice: (row.cost_price as number | null) ?? undefined,
+  imageUrl: (row.image_url as string) ?? undefined,
   createdAt: (row.created_at as string) ?? '',
   updatedAt: (row.updated_at as string) ?? '',
 });
@@ -280,6 +281,7 @@ const productToRow = (p: Product): Row => ({
   unit: p.unit,
   min_stock_alert: p.minQuantity ?? 0,
   notes: p.notes,
+  image_url: p.imageUrl ?? null,
   created_at: p.createdAt || undefined,
   updated_at: p.updatedAt || new Date().toISOString(),
 });
@@ -375,6 +377,7 @@ const returnToApp = (row: Row): ReturnRecord => ({
   recordedByName: (row.recorded_by_name as string) ?? '',
   createdAt: (row.created_at as string) ?? '',
   updatedAt: (row.updated_at as string) ?? '',
+  photoUrl: (row.photo_url as string) ?? undefined,
 });
 
 const returnToRow = (r: ReturnRecord): Row => ({
@@ -392,6 +395,7 @@ const returnToRow = (r: ReturnRecord): Row => ({
   recorded_by_name: r.recordedByName,
   created_at: r.createdAt || undefined,
   updated_at: r.updatedAt || new Date().toISOString(),
+  photo_url: r.photoUrl ?? null,
 });
 
 const activityToApp = (row: Row): Activity => ({

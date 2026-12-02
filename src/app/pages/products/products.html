@@ -91,9 +91,18 @@
         @for (r of paged(); track r.id) {
           <tr>
             <td>
-              <div class="cell-title">{{ r.name }}</div>
-              <div class="cell-sub">
-                <span class="barcode">{{ r.barcode || 'بدون باركود' }}</span> · {{ r.category }}
+              <div class="product-cell">
+                @if (r.imageUrl) {
+                  <a [href]="r.imageUrl" target="_blank" rel="noopener" title="عرض الصورة">
+                    <img [src]="r.imageUrl" class="product-thumb" alt="" loading="lazy" />
+                  </a>
+                }
+                <div class="product-cell-text">
+                  <div class="cell-title">{{ r.name }}</div>
+                  <div class="cell-sub">
+                    <span class="barcode">{{ r.barcode || 'بدون باركود' }}</span> · {{ r.category }}
+                  </div>
+                </div>
               </div>
             </td>
             <td>{{ companies.nameOf(r.companyId) }}</td>
@@ -126,6 +135,19 @@
                 @if (auth.can('product.add')) {
                   <button type="button" class="btn btn-light btn-icon-sm" title="إضافة دفعة" (click)="openBatch(r)">
                     <i class="bi bi-plus-circle"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-light btn-icon-sm"
+                    title="إضافة صورة"
+                    (click)="pickPhoto(r, photoInput)"
+                    [disabled]="photoUploadingId() === r.id"
+                  >
+                    @if (photoUploadingId() === r.id) {
+                      <span class="spinner-border spinner-border-sm"></span>
+                    } @else {
+                      <i class="bi bi-camera"></i>
+                    }
                   </button>
                 }
                 @if (auth.can('product.edit')) {
@@ -322,3 +344,13 @@
 @if (scanOpen()) {
   <app-barcode-scanner (scanned)="onScanned($event)" (closed)="scanOpen.set(false)" />
 }
+
+<!-- Product photo: phone camera (capture) or file picker -->
+<input
+  #photoInput
+  type="file"
+  accept="image/*"
+  capture="environment"
+  class="d-none"
+  (change)="onPhotoSelected($event)"
+/>
