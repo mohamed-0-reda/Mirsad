@@ -1,0 +1,94 @@
+<div class="company-field">
+  <input
+    #input
+    type="text"
+    class="form-control company-input"
+    [class.is-invalid]="isInvalid()"
+    [id]="inputId() ?? null"
+    [value]="query()"
+    [placeholder]="placeholder()"
+    [attr.aria-label]="ariaLabel()"
+    [disabled]="disabledState()"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    role="combobox"
+    [attr.aria-expanded]="open()"
+    aria-autocomplete="list"
+    (focus)="onFocus()"
+    (input)="onInput($any($event.target).value)"
+    (blur)="onBlur()"
+    (keydown)="onKeydown($event)"
+  />
+  <span class="field-icons">
+    @if (value()) {
+      <button
+        type="button"
+        class="icon-btn"
+        (mousedown)="$event.preventDefault()"
+        (click)="clear($event)"
+        aria-label="مسح المورد"
+        title="مسح"
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+    }
+    <button
+      type="button"
+      class="icon-btn"
+      (mousedown)="$event.preventDefault()"
+      (click)="togglePanel($event)"
+      aria-label="عرض الموردين"
+      title="عرض الموردين"
+    >
+      <i class="bi bi-chevron-down"></i>
+    </button>
+  </span>
+</div>
+@if (!companies().length) {
+  <div class="form-text text-danger">لا يوجد موردون بعد — أضف مورداً من صفحة الموردين أولاً.</div>
+}
+@if (open()) {
+  <div
+    class="company-panel"
+    role="listbox"
+    [style.top]="panelStyle().top"
+    [style.left]="panelStyle().left"
+    [style.width]="panelStyle().width"
+    [style.max-height]="panelStyle().maxHeight"
+  >
+    @if (filtered().length) {
+      <div class="company-list">
+        @for (c of filtered(); track c.id; let i = $index) {
+          <button
+            type="button"
+            class="company-option"
+            role="option"
+            [class.active]="i === activeIndex()"
+            [attr.aria-selected]="i === activeIndex()"
+            (mousedown)="$event.preventDefault()"
+            (click)="select(c)"
+            (mouseenter)="activeIndex.set(i)"
+          >
+            @if (highlight(c.name); as h) {
+              <span class="option-name"
+                ><span>{{ h.before }}</span><mark>{{ h.match }}</mark
+                ><span>{{ h.after }}</span></span
+              >
+            } @else {
+              <span class="option-name">{{ c.name }}</span>
+            }
+          </button>
+        }
+      </div>
+      @if (query()) {
+        <div class="company-count">{{ filtered().length }} من {{ companies().length }} مورد</div>
+      }
+    } @else if (companies().length) {
+      <div class="company-empty">لا توجد نتائج مطابقة</div>
+    } @else {
+      <div class="company-empty">لا يوجد موردون بعد — أضف مورداً من صفحة الموردين أولاً.</div>
+    }
+  </div>
+}

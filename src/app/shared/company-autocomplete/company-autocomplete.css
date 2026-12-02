@@ -1,0 +1,143 @@
+/* Shared supplier autocomplete — matches the app theme in light and dark mode. */
+:host {
+  display: block;
+  position: relative;
+  width: 100%;
+}
+
+/* In a filter bar the picker behaves like the old w-auto select. */
+:host(.filter-picker) {
+  flex: 0 1 250px;
+  min-width: 200px;
+  width: auto;
+}
+
+.company-field {
+  position: relative;
+}
+
+.company-input {
+  width: 100%;
+  padding-inline-end: 4.5rem;
+}
+
+.company-input.is-invalid {
+  border-color: var(--red);
+}
+
+.field-icons {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 0.5rem;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.icon-btn:hover,
+.icon-btn:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.icon-btn i {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+/* Fixed panel: never clipped by a modal body or a scrollable container. */
+.company-panel {
+  position: fixed;
+  z-index: 2100;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.company-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.company-option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.company-option:hover {
+  background: var(--surface-2);
+}
+
+.company-option.active {
+  background: var(--brand-soft);
+}
+
+.company-option .option-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.company-option mark {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  border-radius: 0.25rem;
+  padding: 0 0.1rem;
+}
+
+.company-empty {
+  padding: 0.9rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.company-count {
+  padding: 0.45rem 0.9rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 575.98px) {
+  :host(.filter-picker) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
