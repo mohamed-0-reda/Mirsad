@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ACTIVITY_ACTIONS, ActivityLogService } from '../../core/activity-log.service';
-import { ActivityLog } from '../../core/models';
+import { ActivityLog as ActivityLogRow } from '../../core/models';
 import { errorMessage, fmtDateTime } from '../../core/util';
 
 /** Admin-only audit trail: who did what, on which record, and when. */
@@ -170,7 +170,7 @@ export class ActivityLog implements OnInit {
   readonly actions = ACTIVITY_ACTIONS;
   readonly fmtDateTime = fmtDateTime;
 
-  readonly logs = signal<ActivityLog[]>([]);
+  readonly logs = signal<ActivityLogRow[]>([]);
   readonly users = signal<string[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
