@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR, NgControl } from '@angular/forms';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CompaniesService } from '../../core/companies.service';
 import { Company } from '../../core/models';
 import { normalizeAr } from '../../core/util';
@@ -61,8 +61,6 @@ export class CompanyAutocompleteComponent implements ControlValueAccessor {
   private readonly companiesSvc = inject(CompaniesService);
   private readonly hostEl = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
-  /** Read-only: drives the red border when the control is invalid + touched. */
-  private readonly ngControl = inject(NgControl, { self: true, optional: true });
 
   readonly companies = this.companiesSvc.companies;
 
@@ -76,6 +74,8 @@ export class CompanyAutocompleteComponent implements ControlValueAccessor {
   readonly activeIndex = signal(-1);
   readonly disabledState = signal(false);
   readonly inputFocused = signal(false);
+  /** Set on blur: drives the red border for a required-but-empty control. */
+  readonly touchedState = signal(false);
   readonly panelStyle = signal<PanelStyle>({
     top: '0',
     left: '0',
@@ -132,10 +132,18 @@ export class CompanyAutocompleteComponent implements ControlValueAccessor {
     this.disabledState.set(disabled);
   }
 
-  /** Red border when the form control is invalid and the user touched it. */
+  /**
+   * Red border when the control is required, the user left it empty and
+   * already blurred it. (Deliberately NOT read from NgControl: injecting
+   * NgControl here created a circular DI dependency with NgModel that
+   * crashed every page using this picker.)
+   */
   isInvalid(): boolean {
-    const c = this.ngControl;
-    return !!c && !!c.invalid && !!c.touched;
+    return (
+      this.hostEl.nativeElement.hasAttribute('required') &&
+      this.touchedState() &&
+      !this.value()
+    );
   }
 
   // ----- interaction -----
@@ -152,6 +160,7 @@ export class CompanyAutocompleteComponent implements ControlValueAccessor {
 
   onBlur(): void {
     this.inputFocused.set(false);
+    this.touchedState.set(true);
     this.onTouched();
     this.revertQuery();
   }
