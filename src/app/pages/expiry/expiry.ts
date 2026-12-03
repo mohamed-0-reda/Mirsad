@@ -8,6 +8,7 @@ import { Severity } from '../../core/models';
 import { BatchRow, ProductsService } from '../../core/products.service';
 import { SettingsService } from '../../core/settings.service';
 import { errorMessage, normalizeAr, paginate, SEVERITY_META, todayStr } from '../../core/util';
+import { CompanyAutocompleteComponent } from '../../shared/company-autocomplete/company-autocomplete';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
 import { PageHeaderComponent } from '../../shared/page-header/page-header';
 import { PaginationComponent } from '../../shared/pagination/pagination';
@@ -26,6 +27,7 @@ const SEVERITY_FILTERS: SeverityFilter[] = ['all', 'expired', 'critical', 'warni
   selector: 'app-expiry',
   imports: [
     FormsModule,
+    CompanyAutocompleteComponent,
     PageHeaderComponent,
     EmptyStateComponent,
     PaginationComponent,
