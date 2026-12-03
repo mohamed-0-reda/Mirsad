@@ -104,7 +104,7 @@
         />
       </div>
 
-      <div class="topbar-chips">
+      <div class="topbar-chips" [class.topbar-chips--hide-mobile]="!isDashboard()">
         <button type="button" class="chip chip-products" [routerLink]="['/products']" title="كل المنتجات">
           <i class="bi bi-box-seam"></i>
           <span>المنتجات</span>

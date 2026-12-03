@@ -203,7 +203,7 @@ function round2(n: number): number {
               </button>
             </div>
           }
-          <div class="table-responsive">
+          <div class="table-responsive returns-table-wrap">
             <table class="table align-middle">
               <thead>
                 <tr>
@@ -260,7 +260,7 @@ function round2(n: number): number {
                             }
                           </button>
                           <button
-                            class="btn btn-sm btn-primary"
+                            class="btn btn-sm btn-return"
                             (click)="returnToSupplier(x.id)"
                             [disabled]="statusBusy()?.id === x.id"
                           >
@@ -283,6 +283,72 @@ function round2(n: number): number {
                 }
               </tbody>
             </table>
+          </div>
+          <!-- Mobile cards replace the table on narrow screens. -->
+          <div class="returns-cards">
+            @for (x of filteredReturns; track x.id) {
+              <article class="return-card">
+                <div class="return-card-head">
+                  <span class="return-card-name">
+                    @if (x.photoUrl) {
+                      <a [href]="x.photoUrl" target="_blank" rel="noopener" title="عرض صورة المرتجع">
+                        <img [src]="x.photoUrl" class="return-thumb" alt="" loading="lazy" />
+                      </a>
+                    }
+                    {{ x.productName }}
+                  </span>
+                  <span class="return-card-status">{{ statusLabel[x.status] }}</span>
+                </div>
+                <div class="return-card-meta">
+                  <span>{{ x.date }}</span>
+                  <span>{{ sourceLabel(x.notes) }}</span>
+                  <span>الكمية: {{ x.quantity }}</span>
+                </div>
+                <div class="return-card-actions">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="إرفاق صورة (دليل المرتجع)"
+                    (click)="pickReturnPhoto(x, returnPhotoInput)"
+                    [disabled]="photoUploadingId() === x.id"
+                  >
+                    @if (photoUploadingId() === x.id) {
+                      <span class="spinner-border spinner-border-sm"></span>
+                    } @else {
+                      <i class="bi bi-camera"></i>
+                    }
+                  </button>
+                  @if (x.status === 'pending') {
+                    <button
+                      class="btn btn-sm btn-danger return-card-btn"
+                      (click)="destroyReturn(x.id)"
+                      [disabled]="statusBusy()?.id === x.id"
+                    >
+                      @if (statusBusy()?.id === x.id && statusBusy()?.action === 'destroy') {
+                        <span class="spinner-border spinner-border-sm"></span>
+                      } @else {
+                        اعدام المرتجع
+                      }
+                    </button>
+                    <button
+                      class="btn btn-sm btn-return return-card-btn"
+                      (click)="returnToSupplier(x.id)"
+                      [disabled]="statusBusy()?.id === x.id"
+                    >
+                      @if (statusBusy()?.id === x.id && statusBusy()?.action === 'return') {
+                        <span class="spinner-border spinner-border-sm"></span>
+                      } @else {
+                        ارجاع المرتجع
+                      }
+                    </button>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <p class="text-center text-muted mb-0">
+                {{ hasActiveFilters ? 'لا توجد مرتجعات مطابقة' : 'لا توجد مرتجعات' }}
+              </p>
+            }
           </div>
         </div>
       </div>
@@ -534,6 +600,77 @@ function round2(n: number): number {
         .return-thumb {
           width: 36px;
           height: 36px;
+        }
+      }
+      /* Return-to-supplier button: true blue (Bootstrap primary is orange in this theme). */
+      .btn-return {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+      }
+      .btn-return:hover,
+      .btn-return:focus-visible {
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+        color: #fff;
+      }
+      .btn-return:disabled {
+        background: #2563eb;
+        border-color: #2563eb;
+      }
+      /* Mobile return cards (replace the table on narrow screens). */
+      .returns-cards {
+        display: none;
+      }
+      .return-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 0.75rem 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .return-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .return-card-name {
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+      }
+      .return-card-status {
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .return-card-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+      .return-card-actions {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .return-card-btn {
+        flex: 1 1 0;
+      }
+      @media (max-width: 640px) {
+        .returns-table-wrap {
+          display: none;
+        }
+        .returns-cards {
+          display: grid;
+          gap: 0.75rem;
         }
       }
     `,
