@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CompaniesService } from '../../core/companies.service';
 import { ExportColumn, ExportService } from '../../core/export.service';
-import { RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel, ReturnStatus } from '../../core/models';
+import { RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel } from '../../core/models';
 import { MovementsService } from '../../core/movements.service';
 import { PhotoService } from '../../core/photo.service';
 import { ProductsService } from '../../core/products.service';
@@ -249,25 +249,25 @@ function round2(n: number): number {
                         </button>
                         @if (x.status === 'pending') {
                           <button
-                            class="btn btn-sm btn-success"
-                            (click)="status(x.id, 'completed')"
+                            class="btn btn-sm btn-danger"
+                            (click)="destroyReturn(x.id)"
                             [disabled]="statusBusy()?.id === x.id"
                           >
-                            @if (statusBusy()?.id === x.id && statusBusy()?.status === 'completed') {
+                            @if (statusBusy()?.id === x.id && statusBusy()?.action === 'destroy') {
                               <span class="spinner-border spinner-border-sm"></span>
                             } @else {
-                              تم القيد
+                              اعدام المرتجع
                             }
                           </button>
                           <button
-                            class="btn btn-sm btn-outline-danger"
-                            (click)="status(x.id, 'cancelled')"
+                            class="btn btn-sm btn-primary"
+                            (click)="returnToSupplier(x.id)"
                             [disabled]="statusBusy()?.id === x.id"
                           >
-                            @if (statusBusy()?.id === x.id && statusBusy()?.status === 'cancelled') {
+                            @if (statusBusy()?.id === x.id && statusBusy()?.action === 'return') {
                               <span class="spinner-border spinner-border-sm"></span>
                             } @else {
-                              إلغاء وإرجاع للمخزون
+                              ارجاع المرتجع
                             }
                           </button>
                         }
@@ -565,8 +565,8 @@ export class Returns {
   /** Return the next photo attaches to + the row currently uploading. */
   photoTarget: ReturnRecord | null = null;
   readonly photoUploadingId = signal('');
-  /** The return row currently being confirmed/cancelled (spinner + no double-taps). */
-  readonly statusBusy = signal<{ id: string; status: Exclude<ReturnStatus, 'pending'> } | null>(null);
+  /** The return row currently being destroyed/returned (spinner + no double-taps). */
+  readonly statusBusy = signal<{ id: string; action: 'destroy' | 'return' } | null>(null);
 
   /** Batch rows matching the typed text: product name (substring, Arabic-tolerant) first, then supplier, then barcode. */
   get batchSuggestions(): BatchRow[] {
@@ -788,14 +788,29 @@ export class Returns {
     }
   }
 
-  async status(id: string, status: Exclude<ReturnStatus, 'pending'>) {
+  /** Destroys a return: it is recorded in waste and leaves the pending returns. */
+  async destroyReturn(id: string) {
     if (this.statusBusy()) return;
-    this.statusBusy.set({ id, status });
+    if (!confirm('هيتم إعدام المرتجع وتسجيله في الهوالك. متأكد؟')) return;
+    this.statusBusy.set({ id, action: 'destroy' });
     try {
-      await this.movements.setReturnStatus(id, status);
-      this.toast.success(
-        status === 'completed' ? 'تم تأكيد القيد' : 'تم إلغاء المرتجع وإرجاع الكمية للمخزون',
-      );
+      await this.movements.destroyReturn(id);
+      this.toast.success('تم إعدام المرتجع وتسجيله في الهوالك');
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : 'حدث خطأ');
+    } finally {
+      this.statusBusy.set(null);
+    }
+  }
+
+  /** Returns a return to its supplier: it leaves the pending returns value. */
+  async returnToSupplier(id: string) {
+    if (this.statusBusy()) return;
+    if (!confirm('هيتم إرجاع المرتجع للمورد وحذفه من قيمة المرتجعات. متأكد؟')) return;
+    this.statusBusy.set({ id, action: 'return' });
+    try {
+      await this.movements.returnToSupplier(id);
+      this.toast.success('تم إرجاع المرتجع للمورد وحذفه من المرتجعات');
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'حدث خطأ');
     } finally {

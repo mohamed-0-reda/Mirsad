@@ -109,12 +109,19 @@ export interface WasteRecord {
   createdAt: string;
 }
 
-export type ReturnStatus = 'pending' | 'completed' | 'cancelled';
+export type ReturnStatus =
+  | 'pending'
+  | 'completed'
+  | 'cancelled'
+  | 'returned_to_supplier'
+  | 'recorded_as_waste';
 
 export const RETURN_STATUS_LABEL: Record<ReturnStatus, string> = {
   pending: 'معلق',
   completed: 'تم القيد',
   cancelled: 'ملغي',
+  returned_to_supplier: 'تم الإرجاع للمورد',
+  recorded_as_waste: 'تم تسجيله هالك',
 };
 
 /**
