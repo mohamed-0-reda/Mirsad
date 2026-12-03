@@ -200,11 +200,27 @@ function round2(n: number): number {
                           }
                         </button>
                         @if (x.status === 'pending') {
-                          <button class="btn btn-sm btn-success" (click)="status(x.id, 'completed')">
-                            تم القيد
+                          <button
+                            class="btn btn-sm btn-success"
+                            (click)="status(x.id, 'completed')"
+                            [disabled]="statusBusy()?.id === x.id"
+                          >
+                            @if (statusBusy()?.id === x.id && statusBusy()?.status === 'completed') {
+                              <span class="spinner-border spinner-border-sm"></span>
+                            } @else {
+                              تم القيد
+                            }
                           </button>
-                          <button class="btn btn-sm btn-outline-danger" (click)="status(x.id, 'cancelled')">
-                            إلغاء وإرجاع للمخزون
+                          <button
+                            class="btn btn-sm btn-outline-danger"
+                            (click)="status(x.id, 'cancelled')"
+                            [disabled]="statusBusy()?.id === x.id"
+                          >
+                            @if (statusBusy()?.id === x.id && statusBusy()?.status === 'cancelled') {
+                              <span class="spinner-border spinner-border-sm"></span>
+                            } @else {
+                              إلغاء وإرجاع للمخزون
+                            }
                           </button>
                         }
                       </span>
@@ -403,6 +419,8 @@ export class Returns {
   /** Return the next photo attaches to + the row currently uploading. */
   photoTarget: ReturnRecord | null = null;
   readonly photoUploadingId = signal('');
+  /** The return row currently being confirmed/cancelled (spinner + no double-taps). */
+  readonly statusBusy = signal<{ id: string; status: Exclude<ReturnStatus, 'pending'> } | null>(null);
 
   /** Batch rows narrowed by the typed barcode (exact match first, then contains). */
   get filteredBatchRows() {
@@ -585,10 +603,17 @@ export class Returns {
   }
 
   async status(id: string, status: Exclude<ReturnStatus, 'pending'>) {
+    if (this.statusBusy()) return;
+    this.statusBusy.set({ id, status });
     try {
       await this.movements.setReturnStatus(id, status);
+      this.toast.success(
+        status === 'completed' ? 'تم تأكيد القيد' : 'تم إلغاء المرتجع وإرجاع الكمية للمخزون',
+      );
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'حدث خطأ');
+    } finally {
+      this.statusBusy.set(null);
     }
   }
 
