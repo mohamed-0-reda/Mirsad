@@ -103,10 +103,13 @@ export class CompanyAutocompleteComponent implements ControlValueAccessor {
     // Keep the visible text in sync with the selected supplier — including
     // when the supplier list loads after the value was already written
     // (e.g. opening the edit form). Suspended while the user is typing.
-    effect(() => {
-      const name = this.selectedName();
-      if (!this.inputFocused() && this.query() !== name) this.query.set(name);
-    });
+    effect(
+      () => {
+        const name = this.selectedName();
+        if (!this.inputFocused() && this.query() !== name) this.query.set(name);
+      },
+      { allowSignalWrites: true },
+    );
     document.addEventListener('scroll', this.onScrollResize, true);
     window.addEventListener('resize', this.onScrollResize);
     this.destroyRef.onDestroy(() => {
