@@ -5,6 +5,7 @@ import { AuthService } from './auth.service';
 import { CompaniesService } from './companies.service';
 import { DataService } from './db.service';
 import {
+  Batch,
   ReturnRecord,
   ReturnStatus,
   StockReview,
@@ -162,14 +163,29 @@ export class MovementsService {
     if (!record) throw new Error('المرتجع غير موجود');
     if (record.status !== 'pending') throw new Error('هذا المرتجع تمت تسويته بالفعل');
     const updated: ReturnRecord = { ...record, status, updatedAt: nowIso() };
+    // Cancel returns the quantity to stock. The batch row is read fresh, then
+    // both writes run in parallel (different tables, no dependency) and the
+    // local batches signal is updated directly instead of re-fetching every
+    // batch — this used to be 4 sequential round-trips before the UI moved.
+    let restoredBatch: Batch | undefined;
     await this.db.transaction('rw', this.db.batches, this.db.returns, async () => {
+      const jobs: Promise<void>[] = [];
       if (status === 'cancelled') {
         const batch = await this.db.batches.get(record.batchId);
-        if (batch) await this.db.batches.put({ ...batch, quantity: batch.quantity + record.quantity });
+        if (batch) {
+          restoredBatch = { ...batch, quantity: batch.quantity + record.quantity };
+          jobs.push(this.db.batches.put(restoredBatch));
+        }
       }
-      await this.db.returns.put(updated);
+      jobs.push(this.db.returns.put(updated));
+      await Promise.all(jobs);
     });
-    if (status === 'cancelled') await this.products.reloadBatches();
+    if (restoredBatch) {
+      const restored = restoredBatch;
+      this.products.batches.update((list) =>
+        list.map((b) => (b.id === restored.id ? restored : b)),
+      );
+    }
     this.returns.update((list) => list.map((r) => (r.id === id ? updated : r)));
     this.activity.log(
       status === 'completed' ? 'تأكيد مرتجع' : 'إلغاء مرتجع',
