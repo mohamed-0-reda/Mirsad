@@ -6,6 +6,7 @@ import { RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel, ReturnStatus } fr
 import { MovementsService } from '../../core/movements.service';
 import { PhotoService } from '../../core/photo.service';
 import { ProductsService } from '../../core/products.service';
+import type { BatchRow } from '../../core/products.service';
 import { errorMessage, todayStr } from '../../core/util';
 import { CelebrationService } from '../../shared/celebration/celebration.service';
 import { CompanyAutocompleteComponent } from '../../shared/company-autocomplete/company-autocomplete';
@@ -45,16 +46,52 @@ function round2(n: number): number {
       <div class="card border-0 shadow-sm mb-3">
         <div class="card-body">
           <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label">بحث بالباركود</label>
-              <input
-                class="form-control"
-                dir="ltr"
-                [(ngModel)]="barcodeQuery"
-                (ngModelChange)="onBarcodeInput()"
-                (keydown.enter)="onBarcodeEnter()"
-                placeholder="اكتب أو امسح باركود الصنف"
-              />
+            <div class="col-12">
+              <label class="form-label">الصنف</label>
+              <div class="batch-picker">
+                <input
+                  class="form-control"
+                  [(ngModel)]="batchQuery"
+                  (ngModelChange)="onBatchQueryInput()"
+                  (keydown.enter)="onBatchQueryEnter()"
+                  (focus)="batchPickerOpen.set(true)"
+                  (blur)="onBatchPickerBlur()"
+                  placeholder="اكتب اسم الصنف أو الباركود…"
+                  autocomplete="off"
+                />
+                @if (batchId) {
+                  <button
+                    type="button"
+                    class="batch-clear"
+                    (click)="clearBatchSelection()"
+                    aria-label="مسح الصنف المختار"
+                  >
+                    ×
+                  </button>
+                }
+                @if (batchPickerOpen() && batchSuggestions.length) {
+                  <div class="batch-panel" role="listbox" aria-label="اقتراحات الأصناف">
+                    @for (r of batchSuggestions; track r.batch.id) {
+                      <button
+                        type="button"
+                        class="batch-option"
+                        role="option"
+                        (mousedown)="selectBatch(r)"
+                      >
+                        <span class="batch-option-name">{{ r.product.name }}</span>
+                        <span class="batch-option-meta"
+                          >{{ r.companyName }} — متاح {{ r.batch.quantity }} — ينتهي
+                          {{ r.batch.expiry }}</span
+                        >
+                      </button>
+                    }
+                  </div>
+                } @else if (batchPickerOpen() && batchQuery.trim() && !batchSuggestions.length) {
+                  <div class="batch-panel">
+                    <div class="batch-empty">لا توجد نتائج مطابقة</div>
+                  </div>
+                }
+              </div>
               @if (barcodeNote) {
                 <small
                   class="d-block mt-1"
@@ -63,36 +100,47 @@ function round2(n: number): number {
                   >{{ barcodeNote }}</small
                 >
               }
+              @if (selectedBatchRow) {
+                <div class="batch-selected">
+                  <span>{{ selectedBatchRow.product.name }} — {{ selectedBatchRow.companyName }}</span>
+                  <span class="text-muted"
+                    >متاح {{ selectedBatchRow.batch.quantity }} · ينتهي
+                    {{ selectedBatchRow.batch.expiry }}</span
+                  >
+                </div>
+              }
             </div>
-            <div class="col-md-6">
-              <label class="form-label">المنتج والتشغيلة</label>
-              <select class="form-select" [(ngModel)]="batchId">
-                <option value="">اختر الدفعة</option>
-                @for (r of filteredBatchRows; track r.batch.id) {
-                  <option [value]="r.batch.id">
-                    {{ r.product.name }} — {{ r.companyName }} — متاح {{ r.batch.quantity }}
-                  </option>
-                }
-              </select>
-            </div>
-            <div class="col-md-2">
+            <div class="col-6 col-md-2">
               <label class="form-label">الكمية</label>
-              <input class="form-control" type="number" min="1" [(ngModel)]="quantity" />
+              <input
+                class="form-control"
+                type="number"
+                min="1"
+                [max]="selectedBatchRow?.batch.quantity ?? null"
+                [(ngModel)]="quantity"
+              />
             </div>
-            <div class="col-md-4">
+            <div class="col-6 col-md-4">
               <label class="form-label">التاريخ</label>
               <input class="form-control" type="date" [(ngModel)]="date" />
             </div>
             <div class="col-md-6">
               <label class="form-label">السبب</label>
               <input class="form-control" [(ngModel)]="reason" placeholder="قرب انتهاء الصلاحية" />
+              <div class="reason-chips">
+                @for (r of reasonOptions; track r) {
+                  <button type="button" class="reason-chip" [class.active]="reason === r" (click)="reason = r">
+                    {{ r }}
+                  </button>
+                }
+              </div>
             </div>
             <div class="col-md-6">
               <label class="form-label">ملاحظات</label>
               <input class="form-control" [(ngModel)]="notes" />
             </div>
           </div>
-          <button class="btn btn-primary mt-3" (click)="save()">تسجيل المرتجع</button>
+          <button class="btn btn-primary mt-3 w-100" (click)="save()">تسجيل المرتجع</button>
           <p class="text-danger mt-2 mb-0">{{ error() }}</p>
           <p class="text-success mt-2 mb-0">{{ message() }}</p>
         </div>
@@ -251,6 +299,102 @@ function round2(n: number): number {
   `,
   styles: [
     `
+      /* Add-return form: searchable batch picker (replaces the long native select). */
+      .batch-picker {
+        position: relative;
+      }
+      .batch-picker .form-control {
+        padding-inline-end: 2.25rem;
+      }
+      .batch-clear {
+        position: absolute;
+        top: 0.55rem;
+        inset-inline-end: 0.5rem;
+        width: 1.75rem;
+        height: 1.75rem;
+        border: 0;
+        border-radius: 50%;
+        background: var(--surface-3);
+        color: var(--muted);
+        font-size: 1.1rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .batch-panel {
+        position: absolute;
+        top: calc(100% + 4px);
+        inset-inline: 0;
+        z-index: 30;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+        max-height: 320px;
+        overflow-y: auto;
+      }
+      .batch-option {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.1rem;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.6rem 0.85rem;
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        text-align: start;
+        cursor: pointer;
+      }
+      .batch-option:last-child {
+        border-bottom: 0;
+      }
+      .batch-option:hover,
+      .batch-option:focus-visible {
+        background: var(--surface-3);
+      }
+      .batch-option-name {
+        font-weight: 600;
+      }
+      .batch-option-meta {
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .batch-empty {
+        padding: 0.75rem 0.85rem;
+        color: var(--muted);
+      }
+      .batch-selected {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.75rem;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      /* Reason quick chips under the reason field. */
+      .reason-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: 0.45rem;
+      }
+      .reason-chip {
+        border: 1px solid var(--border);
+        background: var(--surface-3);
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-weight: 600;
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .reason-chip.active {
+        background: var(--brand);
+        border-color: var(--brand);
+        color: #fff;
+      }
       .policy-filter {
         flex: 1 1 260px;
         min-width: 0;
@@ -406,7 +550,9 @@ export class Returns {
   readonly statusLabel = RETURN_STATUS_LABEL;
   readonly sourceLabel = returnSourceLabel;
   batchId = '';
-  barcodeQuery = '';
+  batchQuery = '';
+  readonly batchPickerOpen = signal(false);
+  readonly reasonOptions = ['قرب انتهاء الصلاحية', 'هوالك وتوالف', 'انتهت الصلاحية'];
   quantity = 1;
   date = todayStr();
   reason = 'قرب انتهاء الصلاحية';
@@ -422,19 +568,33 @@ export class Returns {
   /** The return row currently being confirmed/cancelled (spinner + no double-taps). */
   readonly statusBusy = signal<{ id: string; status: Exclude<ReturnStatus, 'pending'> } | null>(null);
 
-  /** Batch rows narrowed by the typed barcode (exact match first, then contains). */
-  get filteredBatchRows() {
-    const q = this.barcodeQuery.trim();
+  /** Batch rows matching the typed text: product name (substring, Arabic-tolerant) first, then barcode. */
+  get batchSuggestions(): BatchRow[] {
+    const raw = this.batchQuery.trim();
+    if (!raw) return [];
+    const q = normalizeAr(raw);
     const rows = this.products.batchRows();
-    if (!q) return rows;
-    const exact = rows.filter((r) => r.product.barcode && r.product.barcode === q);
-    if (exact.length) return exact;
-    return rows.filter((r) => r.product.barcode && r.product.barcode.includes(q));
+    const byName = rows.filter((r) => normalizeAr(r.product.name).includes(q));
+    const byBarcode = rows.filter((r) => r.product.barcode && r.product.barcode.includes(raw));
+    const seen = new Set<string>();
+    const out: BatchRow[] = [];
+    for (const r of [...byName, ...byBarcode]) {
+      if (!seen.has(r.batch.id)) {
+        seen.add(r.batch.id);
+        out.push(r);
+      }
+    }
+    return out.slice(0, 8);
   }
 
-  /** Hint under the barcode field: product with no batches, or no such barcode. */
+  /** The batch currently picked in the form, if any. */
+  get selectedBatchRow(): BatchRow | undefined {
+    return this.batchId ? this.products.batchRows().find((r) => r.batch.id === this.batchId) : undefined;
+  }
+
+  /** Hint under the picker: product with no batches, or no such barcode. */
   get barcodeNote(): string {
-    const q = this.barcodeQuery.trim();
+    const q = this.batchQuery.trim();
     if (!q) return '';
     const all = this.products.products();
     const exact = all.filter((p) => p.barcode && p.barcode === q);
@@ -448,19 +608,42 @@ export class Returns {
     return this.barcodeNote === 'لا يوجد صنف بهذا الباركود';
   }
 
-  /** Typing a barcode narrows the dropdown; drop a selection that no longer matches. */
-  onBarcodeInput(): void {
-    if (this.batchId && !this.filteredBatchRows.some((r) => r.batch.id === this.batchId)) {
-      this.batchId = '';
-    }
+  /** Typing starts a fresh search: drop the previous selection, open the panel. */
+  onBatchQueryInput(): void {
+    if (this.batchId) this.batchId = '';
+    this.batchPickerOpen.set(true);
   }
 
-  /** USB scanners type fast and finish with Enter: auto-select the exact barcode's batch. */
-  onBarcodeEnter(): void {
-    const q = this.barcodeQuery.trim();
+  /** Enter picks the exact barcode match first (USB scanners type + Enter), else the first suggestion. */
+  onBatchQueryEnter(): void {
+    const q = this.batchQuery.trim();
     if (!q) return;
     const rows = this.products.batchRows().filter((r) => r.product.barcode && r.product.barcode === q);
-    if (rows.length) this.batchId = rows[0].batch.id;
+    if (rows.length) {
+      this.selectBatch(rows[0]);
+      return;
+    }
+    const first = this.batchSuggestions[0];
+    if (first) this.selectBatch(first);
+  }
+
+  /** Pick a suggestion: fills the field with the product name and locks the batch. */
+  selectBatch(row: BatchRow): void {
+    this.batchId = row.batch.id;
+    this.batchQuery = row.product.name;
+    this.batchPickerOpen.set(false);
+  }
+
+  /** Clear the picked batch and the search text. */
+  clearBatchSelection(): void {
+    this.batchId = '';
+    this.batchQuery = '';
+    this.batchPickerOpen.set(false);
+  }
+
+  /** Close the panel shortly after blur so a tap on a suggestion still lands. */
+  onBatchPickerBlur(): void {
+    setTimeout(() => this.batchPickerOpen.set(false), 150);
   }
 
   get selectedSupplierName(): string {
@@ -594,7 +777,8 @@ export class Returns {
       this.message.set('تم تسجيل المرتجع وخصم الكمية من المخزون');
       this.celebration.celebrate();
       this.batchId = '';
-      this.barcodeQuery = '';
+      this.batchQuery = '';
+      this.batchPickerOpen.set(false);
       this.quantity = 1;
       this.notes = '';
     } catch (e) {
