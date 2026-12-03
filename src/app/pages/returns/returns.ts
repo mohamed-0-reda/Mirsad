@@ -568,17 +568,18 @@ export class Returns {
   /** The return row currently being confirmed/cancelled (spinner + no double-taps). */
   readonly statusBusy = signal<{ id: string; status: Exclude<ReturnStatus, 'pending'> } | null>(null);
 
-  /** Batch rows matching the typed text: product name (substring, Arabic-tolerant) first, then barcode. */
+  /** Batch rows matching the typed text: product name (substring, Arabic-tolerant) first, then supplier, then barcode. */
   get batchSuggestions(): BatchRow[] {
     const raw = this.batchQuery.trim();
     if (!raw) return [];
     const q = normalizeAr(raw);
     const rows = this.products.batchRows();
     const byName = rows.filter((r) => normalizeAr(r.product.name).includes(q));
+    const bySupplier = rows.filter((r) => normalizeAr(r.companyName).includes(q));
     const byBarcode = rows.filter((r) => r.product.barcode && r.product.barcode.includes(raw));
     const seen = new Set<string>();
     const out: BatchRow[] = [];
-    for (const r of [...byName, ...byBarcode]) {
+    for (const r of [...byName, ...bySupplier, ...byBarcode]) {
       if (!seen.has(r.batch.id)) {
         seen.add(r.batch.id);
         out.push(r);
@@ -592,20 +593,21 @@ export class Returns {
     return this.batchId ? this.products.batchRows().find((r) => r.batch.id === this.batchId) : undefined;
   }
 
-  /** Hint under the picker: product with no batches, or no such barcode. */
+  /** Hint under the picker: no product by that name/barcode, or product with no batches. */
   get barcodeNote(): string {
     const q = this.batchQuery.trim();
     if (!q) return '';
     const all = this.products.products();
-    const exact = all.filter((p) => p.barcode && p.barcode === q);
-    const matched = exact.length ? exact : all.filter((p) => p.barcode && p.barcode.includes(q));
-    if (!matched.length) return 'لا يوجد صنف بهذا الباركود';
+    const byBarcode = all.filter((p) => p.barcode && p.barcode.includes(q));
+    const byName = all.filter((p) => normalizeAr(p.name).includes(normalizeAr(q)));
+    const matched = byBarcode.length ? byBarcode : byName;
+    if (!matched.length) return 'لا يوجد صنف بهذا الاسم أو الباركود';
     const hasBatch = this.products.batchRows().some((r) => matched.some((p) => p.id === r.product.id));
     return hasBatch ? '' : 'المنتج موجود لكن لا توجد تشغيلات له';
   }
 
   get barcodeNoteIsError(): boolean {
-    return this.barcodeNote === 'لا يوجد صنف بهذا الباركود';
+    return this.barcodeNote === 'لا يوجد صنف بهذا الاسم أو الباركود';
   }
 
   /** Typing starts a fresh search: drop the previous selection, open the panel. */
