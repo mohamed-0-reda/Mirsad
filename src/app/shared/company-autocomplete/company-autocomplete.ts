@@ -293,7 +293,7 @@ export class CompanyAutocompleteComponent implements ControlValueAccessor {
   private scrollActiveIntoView(): void {
     // After the active row renders, keep it visible inside the panel list.
     requestAnimationFrame(() => {
-      const el = this.hostEl.nativeElement.querySelector<HTMLElement>('.company-option.active');
+      const el = this.hostEl.nativeElement.querySelector('.company-option.active');
       el?.scrollIntoView({ block: 'nearest' });
     });
   }
