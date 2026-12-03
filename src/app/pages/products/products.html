@@ -46,14 +46,12 @@
           <option [value]="c">{{ c }}</option>
         }
       </select>
-      <app-company-autocomplete
-        class="filter-picker"
-        [(ngModel)]="companyId"
-        [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="resetPage()"
-        placeholder="كل الموردين"
-        ariaLabel="المورد"
-      />
+      <select class="form-select w-auto" [(ngModel)]="companyId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="resetPage()" aria-label="المورد">
+        <option value="">كل الموردين</option>
+        @for (c of companies.companies(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
       <select class="form-select w-auto" [(ngModel)]="sort" [ngModelOptions]="{ standalone: true }" aria-label="الترتيب">
         <option value="name">الاسم</option>
         <option value="expiry">أقرب صلاحية</option>
@@ -220,14 +218,16 @@
         </datalist>
       </div>
       <div class="col-md-6">
-        <label class="form-label" for="company-picker">المورد *</label>
-        <app-company-autocomplete
-          inputId="company-picker"
-          name="companyId"
-          [(ngModel)]="model.companyId"
-          required
-          placeholder="اكتب اسم المورد…"
-        />
+        <label class="form-label">المورد *</label>
+        <select class="form-select" name="companyId" [(ngModel)]="model.companyId" required>
+          <option value="" disabled>اختر المورد</option>
+          @for (c of companies.companies(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+        @if (!companies.companies().length) {
+          <div class="form-text text-danger">لا يوجد موردون بعد — أضف مورداً من صفحة الموردين أولاً.</div>
+        }
       </div>
       <div class="col-md-4">
         <label class="form-label">الوحدة *</label>

@@ -2,13 +2,12 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CompaniesService } from '../../core/companies.service';
 import { ExportColumn, ExportService } from '../../core/export.service';
-import { RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel, ReturnStatus } from '../../core/models';
+import { Company, RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel, ReturnStatus } from '../../core/models';
 import { MovementsService } from '../../core/movements.service';
 import { PhotoService } from '../../core/photo.service';
 import { ProductsService } from '../../core/products.service';
 import { errorMessage, todayStr } from '../../core/util';
 import { CelebrationService } from '../../shared/celebration/celebration.service';
-import { CompanyAutocompleteComponent } from '../../shared/company-autocomplete/company-autocomplete';
 import { ToastService } from '../../shared/toasts/toast.service';
 
 /** Arabic-tolerant normalization so partial typing matches supplier names (أ/إ/آ→ا، ى→ي، ة→ه، strip diacritics/tatweel). */
@@ -30,7 +29,7 @@ function round2(n: number): number {
 
 @Component({
   selector: 'app-returns',
-  imports: [FormsModule, CompanyAutocompleteComponent],
+  imports: [FormsModule],
   template: `
     <section class="container-fluid py-3" dir="rtl">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -121,13 +120,30 @@ function round2(n: number): number {
             <p class="text-muted small mt-0 mb-3">الأرقام أعلاه حسب الفلاتر الحالية</p>
           }
           <div class="d-flex flex-wrap align-items-end gap-3 mb-3">
-            <div class="flex-grow-1" style="max-width: 420px">
+            <div class="position-relative flex-grow-1" style="max-width: 420px">
               <label class="form-label">بحث باسم المورد</label>
-              <app-company-autocomplete
-                [(ngModel)]="selectedSupplierId"
-                [ngModelOptions]="{ standalone: true }"
+              <input
+                class="form-control"
+                [(ngModel)]="supplierQuery"
+                (ngModelChange)="onSupplierInput()"
+                (keydown.enter)="onSupplierEnter()"
+                (focus)="onSupplierFocus()"
+                (blur)="onSupplierBlur()"
                 placeholder="اكتب جزء من اسم المورد…"
+                autocomplete="off"
               />
+              @if (supplierDropdownOpen && supplierSuggestions.length) {
+                <ul class="list-group position-absolute w-100 shadow" style="z-index: 20; top: 100%">
+                  @for (c of supplierSuggestions; track c.id) {
+                    <li class="list-group-item list-group-item-action" (mousedown)="selectSupplier(c.id)">
+                      {{ c.name }}
+                    </li>
+                  }
+                </ul>
+              }
+              @if (supplierDropdownOpen && supplierQuery.trim().length >= 2 && !supplierSuggestions.length) {
+                <small class="d-block mt-1 text-muted">لا يوجد مورد بهذا الاسم</small>
+              }
             </div>
             <div class="policy-filter">
               <label class="form-label">سياسة المرتجع</label>
@@ -397,7 +413,9 @@ export class Returns {
   notes = '';
   readonly error = signal('');
   readonly message = signal('');
+  supplierQuery = '';
   selectedSupplierId = '';
+  supplierDropdownOpen = false;
   policyFilter: PolicyFilter = 'all';
 
   /** Return the next photo attaches to + the row currently uploading. */
@@ -443,6 +461,13 @@ export class Returns {
     if (!q) return;
     const rows = this.products.batchRows().filter((r) => r.product.barcode && r.product.barcode === q);
     if (rows.length) this.batchId = rows[0].batch.id;
+  }
+
+  /** Suppliers whose normalized name contains the typed text (from 2 characters). */
+  get supplierSuggestions(): Company[] {
+    const q = normalizeAr(this.supplierQuery);
+    if (q.length < 2) return [];
+    return this.companies.companies().filter((c) => normalizeAr(c.name).includes(q)).slice(0, 8);
   }
 
   get selectedSupplierName(): string {
@@ -554,9 +579,46 @@ export class Returns {
     return typeof cost === 'number' && Number.isFinite(cost) ? cost : null;
   }
 
+  /** Typing opens the suggestions; editing the text away from the selected supplier clears the filter. */
+  onSupplierInput(): void {
+    this.supplierDropdownOpen = true;
+    if (this.selectedSupplierId && normalizeAr(this.supplierQuery) !== normalizeAr(this.selectedSupplierName)) {
+      this.selectedSupplierId = '';
+    }
+  }
+
+  onSupplierFocus(): void {
+    this.supplierDropdownOpen = true;
+  }
+
+  /** Close after a beat so a mousedown on a suggestion lands before the dropdown hides. */
+  onSupplierBlur(): void {
+    setTimeout(() => (this.supplierDropdownOpen = false), 150);
+  }
+
+  /** Enter with exactly one match selects it. */
+  onSupplierEnter(): void {
+    const list = this.supplierSuggestions;
+    if (list.length === 1) this.selectSupplier(list[0].id);
+  }
+
+  selectSupplier(id: string): void {
+    const company = this.companies.companies().find((c) => c.id === id);
+    if (!company) return;
+    this.selectedSupplierId = id;
+    this.supplierQuery = company.name;
+    this.supplierDropdownOpen = false;
+  }
+
+  clearSupplierFilter(): void {
+    this.selectedSupplierId = '';
+    this.supplierQuery = '';
+    this.supplierDropdownOpen = false;
+  }
+
   /** Clear both the supplier-name and the policy filters. */
   clearFilters(): void {
-    this.selectedSupplierId = '';
+    this.clearSupplierFilter();
     this.policyFilter = 'all';
   }
 

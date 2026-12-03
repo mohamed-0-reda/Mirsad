@@ -18,7 +18,6 @@ import { PhotoService } from '../../core/photo.service';
 import { BatchInput, ProductInput, ProductRow, ProductsService } from '../../core/products.service';
 import { errorMessage, normalizeAr, paginate, SEVERITY_META, todayStr } from '../../core/util';
 import { DialogService } from '../../shared/confirm-host/dialog.service';
-import { CompanyAutocompleteComponent } from '../../shared/company-autocomplete/company-autocomplete';
 import { CelebrationService } from '../../shared/celebration/celebration.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
 import { ModalComponent } from '../../shared/modal/modal';
@@ -64,7 +63,6 @@ function emptyBatch(): BatchInput {
     FormsModule,
     ModalComponent,
     BarcodeScanner,
-    CompanyAutocompleteComponent,
     PageHeaderComponent,
     EmptyStateComponent,
     PaginationComponent,
