@@ -35,7 +35,16 @@ export interface ReturnInput {
   notes: string;
 }
 
-/** Waste, returns and stock reviews. Every write also adjusts the batch quantity. */
+/** Maps a return's free-text reason to a waste reason the waste table accepts. */
+function wasteReasonForReturn(reason: string): WasteReason {
+  const r = reason ?? '';
+  if (/انته|صلاحية/.test(r)) return 'expired';
+  if (/مكسور|كسر/.test(r)) return 'broken';
+  if (/هوالك|توالف|تالف/.test(r)) return 'damaged';
+  return 'other';
+}
+
+/** Waste, returns and stock reviews. Most writes adjust the batch quantity — except destroying a return, whose quantity was already taken out of stock when the return was created. */
 @Injectable({ providedIn: 'root' })
 export class MovementsService {
   private readonly db = inject(DataService);
@@ -193,6 +202,61 @@ export class MovementsService {
     );
     this.activityLog.log(
       status === 'completed' ? 'تأكيد مرتجع' : 'إلغاء مرتجع',
+      `${record.quantity} × ${record.productName}`,
+      'return',
+      record.id,
+    );
+  }
+
+  /** pending → recorded_as_waste: the return is destroyed and recorded in waste. */
+  async destroyReturn(id: string): Promise<void> {
+    this.auth.assert('returns.record');
+    const record = this.returns().find((r) => r.id === id);
+    if (!record) throw new Error('المرتجع غير موجود');
+    if (record.status !== 'pending') throw new Error('هذا المرتجع تمت تسويته بالفعل');
+    const user = this.auth.currentUser();
+    const updated: ReturnRecord = { ...record, status: 'recorded_as_waste', updatedAt: nowIso() };
+    // No batch deduction here: the quantity was already taken out of stock
+    // when the return was created — destroying only moves it to the waste log.
+    const waste: WasteRecord = {
+      id: uid(),
+      productId: record.productId,
+      productName: record.productName,
+      batchId: record.batchId,
+      lot: record.lot,
+      companyId: record.companyId,
+      quantity: record.quantity,
+      reason: wasteReasonForReturn(record.reason),
+      date: todayStr(),
+      notes: `إعدام مرتجع — ${record.reason}` + (record.notes ? ` — ${record.notes}` : ''),
+      recordedById: user?.id ?? '',
+      recordedByName: user?.name ?? '—',
+      createdAt: nowIso(),
+    };
+    await Promise.all([this.db.returns.put(updated), this.db.waste.add(waste)]);
+    this.returns.update((list) => list.map((r) => (r.id === id ? updated : r)));
+    this.waste.update((list) => [waste, ...list]);
+    this.activity.log('إعدام مرتجع', `${record.quantity} × ${record.productName}`);
+    this.activityLog.log(
+      'إعدام مرتجع',
+      `${record.quantity} × ${record.productName}`,
+      'return',
+      record.id,
+    );
+  }
+
+  /** pending → returned_to_supplier: the supplier took it back; it leaves the pending returns value. */
+  async returnToSupplier(id: string): Promise<void> {
+    this.auth.assert('returns.record');
+    const record = this.returns().find((r) => r.id === id);
+    if (!record) throw new Error('المرتجع غير موجود');
+    if (record.status !== 'pending') throw new Error('هذا المرتجع تمت تسويته بالفعل');
+    const updated: ReturnRecord = { ...record, status: 'returned_to_supplier', updatedAt: nowIso() };
+    await this.db.returns.put(updated);
+    this.returns.update((list) => list.map((r) => (r.id === id ? updated : r)));
+    this.activity.log('إرجاع مرتجع للمورد', `${record.quantity} × ${record.productName}`);
+    this.activityLog.log(
+      'إرجاع مرتجع للمورد',
       `${record.quantity} × ${record.productName}`,
       'return',
       record.id,

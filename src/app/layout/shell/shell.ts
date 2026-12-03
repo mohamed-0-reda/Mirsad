@@ -97,6 +97,9 @@ export class Shell {
   /** Current page title for the mobile header title row. */
   readonly pageTitle = signal('لوحة التحكم');
 
+  /** Whether the current route is the dashboard — the topbar stat chips stay visible on mobile only there. */
+  readonly isDashboard = signal(true);
+
   /** Live clock (HH:MM:SS + date), ticking every second. */
   readonly now = signal(new Date());
   readonly timeStr = computed(() => this.now().toLocaleTimeString('ar-EG', { hour12: false }));
@@ -191,6 +194,7 @@ export class Shell {
     while (snap.firstChild) snap = snap.firstChild;
     const title = (snap.title as string | undefined) ?? 'لوحة التحكم | Mirsad';
     this.pageTitle.set(title.replace(' | Mirsad', ''));
+    this.isDashboard.set((snap.routeConfig?.path ?? '') === '');
   }
 
   closeMenu(): void {

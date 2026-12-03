@@ -2,10 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CompaniesService } from '../../core/companies.service';
 import { ExportColumn, ExportService } from '../../core/export.service';
-import { RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel, ReturnStatus } from '../../core/models';
+import { RETURN_STATUS_LABEL, ReturnRecord, returnSourceLabel } from '../../core/models';
 import { MovementsService } from '../../core/movements.service';
 import { PhotoService } from '../../core/photo.service';
 import { ProductsService } from '../../core/products.service';
+import type { BatchRow } from '../../core/products.service';
 import { errorMessage, todayStr } from '../../core/util';
 import { CelebrationService } from '../../shared/celebration/celebration.service';
 import { CompanyAutocompleteComponent } from '../../shared/company-autocomplete/company-autocomplete';
@@ -45,16 +46,52 @@ function round2(n: number): number {
       <div class="card border-0 shadow-sm mb-3">
         <div class="card-body">
           <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label">بحث بالباركود</label>
-              <input
-                class="form-control"
-                dir="ltr"
-                [(ngModel)]="barcodeQuery"
-                (ngModelChange)="onBarcodeInput()"
-                (keydown.enter)="onBarcodeEnter()"
-                placeholder="اكتب أو امسح باركود الصنف"
-              />
+            <div class="col-12">
+              <label class="form-label">الصنف</label>
+              <div class="batch-picker">
+                <input
+                  class="form-control"
+                  [(ngModel)]="batchQuery"
+                  (ngModelChange)="onBatchQueryInput()"
+                  (keydown.enter)="onBatchQueryEnter()"
+                  (focus)="batchPickerOpen.set(true)"
+                  (blur)="onBatchPickerBlur()"
+                  placeholder="اكتب اسم الصنف أو الباركود…"
+                  autocomplete="off"
+                />
+                @if (batchId) {
+                  <button
+                    type="button"
+                    class="batch-clear"
+                    (click)="clearBatchSelection()"
+                    aria-label="مسح الصنف المختار"
+                  >
+                    ×
+                  </button>
+                }
+                @if (batchPickerOpen() && batchSuggestions.length) {
+                  <div class="batch-panel" role="listbox" aria-label="اقتراحات الأصناف">
+                    @for (r of batchSuggestions; track r.batch.id) {
+                      <button
+                        type="button"
+                        class="batch-option"
+                        role="option"
+                        (mousedown)="selectBatch(r)"
+                      >
+                        <span class="batch-option-name">{{ r.product.name }}</span>
+                        <span class="batch-option-meta"
+                          >{{ r.companyName }} — متاح {{ r.batch.quantity }} — ينتهي
+                          {{ r.batch.expiry }}</span
+                        >
+                      </button>
+                    }
+                  </div>
+                } @else if (batchPickerOpen() && batchQuery.trim() && !batchSuggestions.length) {
+                  <div class="batch-panel">
+                    <div class="batch-empty">لا توجد نتائج مطابقة</div>
+                  </div>
+                }
+              </div>
               @if (barcodeNote) {
                 <small
                   class="d-block mt-1"
@@ -63,36 +100,47 @@ function round2(n: number): number {
                   >{{ barcodeNote }}</small
                 >
               }
+              @if (selectedBatchRow) {
+                <div class="batch-selected">
+                  <span>{{ selectedBatchRow.product.name }} — {{ selectedBatchRow.companyName }}</span>
+                  <span class="text-muted"
+                    >متاح {{ selectedBatchRow.batch.quantity }} · ينتهي
+                    {{ selectedBatchRow.batch.expiry }}</span
+                  >
+                </div>
+              }
             </div>
-            <div class="col-md-6">
-              <label class="form-label">المنتج والتشغيلة</label>
-              <select class="form-select" [(ngModel)]="batchId">
-                <option value="">اختر الدفعة</option>
-                @for (r of filteredBatchRows; track r.batch.id) {
-                  <option [value]="r.batch.id">
-                    {{ r.product.name }} — {{ r.companyName }} — متاح {{ r.batch.quantity }}
-                  </option>
-                }
-              </select>
-            </div>
-            <div class="col-md-2">
+            <div class="col-6 col-md-2">
               <label class="form-label">الكمية</label>
-              <input class="form-control" type="number" min="1" [(ngModel)]="quantity" />
+              <input
+                class="form-control"
+                type="number"
+                min="1"
+                [max]="selectedBatchRow?.batch.quantity ?? null"
+                [(ngModel)]="quantity"
+              />
             </div>
-            <div class="col-md-4">
+            <div class="col-6 col-md-4">
               <label class="form-label">التاريخ</label>
               <input class="form-control" type="date" [(ngModel)]="date" />
             </div>
             <div class="col-md-6">
               <label class="form-label">السبب</label>
               <input class="form-control" [(ngModel)]="reason" placeholder="قرب انتهاء الصلاحية" />
+              <div class="reason-chips">
+                @for (r of reasonOptions; track r) {
+                  <button type="button" class="reason-chip" [class.active]="reason === r" (click)="reason = r">
+                    {{ r }}
+                  </button>
+                }
+              </div>
             </div>
             <div class="col-md-6">
               <label class="form-label">ملاحظات</label>
               <input class="form-control" [(ngModel)]="notes" />
             </div>
           </div>
-          <button class="btn btn-primary mt-3" (click)="save()">تسجيل المرتجع</button>
+          <button class="btn btn-primary mt-3 w-100" (click)="save()">تسجيل المرتجع</button>
           <p class="text-danger mt-2 mb-0">{{ error() }}</p>
           <p class="text-success mt-2 mb-0">{{ message() }}</p>
         </div>
@@ -155,7 +203,7 @@ function round2(n: number): number {
               </button>
             </div>
           }
-          <div class="table-responsive">
+          <div class="table-responsive returns-table-wrap">
             <table class="table align-middle">
               <thead>
                 <tr>
@@ -201,25 +249,25 @@ function round2(n: number): number {
                         </button>
                         @if (x.status === 'pending') {
                           <button
-                            class="btn btn-sm btn-success"
-                            (click)="status(x.id, 'completed')"
+                            class="btn btn-sm btn-danger"
+                            (click)="destroyReturn(x.id)"
                             [disabled]="statusBusy()?.id === x.id"
                           >
-                            @if (statusBusy()?.id === x.id && statusBusy()?.status === 'completed') {
+                            @if (statusBusy()?.id === x.id && statusBusy()?.action === 'destroy') {
                               <span class="spinner-border spinner-border-sm"></span>
                             } @else {
-                              تم القيد
+                              اعدام المرتجع
                             }
                           </button>
                           <button
-                            class="btn btn-sm btn-outline-danger"
-                            (click)="status(x.id, 'cancelled')"
+                            class="btn btn-sm btn-return"
+                            (click)="returnToSupplier(x.id)"
                             [disabled]="statusBusy()?.id === x.id"
                           >
-                            @if (statusBusy()?.id === x.id && statusBusy()?.status === 'cancelled') {
+                            @if (statusBusy()?.id === x.id && statusBusy()?.action === 'return') {
                               <span class="spinner-border spinner-border-sm"></span>
                             } @else {
-                              إلغاء وإرجاع للمخزون
+                              ارجاع المرتجع
                             }
                           </button>
                         }
@@ -236,6 +284,72 @@ function round2(n: number): number {
               </tbody>
             </table>
           </div>
+          <!-- Mobile cards replace the table on narrow screens. -->
+          <div class="returns-cards">
+            @for (x of filteredReturns; track x.id) {
+              <article class="return-card">
+                <div class="return-card-head">
+                  <span class="return-card-name">
+                    @if (x.photoUrl) {
+                      <a [href]="x.photoUrl" target="_blank" rel="noopener" title="عرض صورة المرتجع">
+                        <img [src]="x.photoUrl" class="return-thumb" alt="" loading="lazy" />
+                      </a>
+                    }
+                    {{ x.productName }}
+                  </span>
+                  <span class="return-card-status">{{ statusLabel[x.status] }}</span>
+                </div>
+                <div class="return-card-meta">
+                  <span>{{ x.date }}</span>
+                  <span>{{ sourceLabel(x.notes) }}</span>
+                  <span>الكمية: {{ x.quantity }}</span>
+                </div>
+                <div class="return-card-actions">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="إرفاق صورة (دليل المرتجع)"
+                    (click)="pickReturnPhoto(x, returnPhotoInput)"
+                    [disabled]="photoUploadingId() === x.id"
+                  >
+                    @if (photoUploadingId() === x.id) {
+                      <span class="spinner-border spinner-border-sm"></span>
+                    } @else {
+                      <i class="bi bi-camera"></i>
+                    }
+                  </button>
+                  @if (x.status === 'pending') {
+                    <button
+                      class="btn btn-sm btn-danger return-card-btn"
+                      (click)="destroyReturn(x.id)"
+                      [disabled]="statusBusy()?.id === x.id"
+                    >
+                      @if (statusBusy()?.id === x.id && statusBusy()?.action === 'destroy') {
+                        <span class="spinner-border spinner-border-sm"></span>
+                      } @else {
+                        اعدام المرتجع
+                      }
+                    </button>
+                    <button
+                      class="btn btn-sm btn-return return-card-btn"
+                      (click)="returnToSupplier(x.id)"
+                      [disabled]="statusBusy()?.id === x.id"
+                    >
+                      @if (statusBusy()?.id === x.id && statusBusy()?.action === 'return') {
+                        <span class="spinner-border spinner-border-sm"></span>
+                      } @else {
+                        ارجاع المرتجع
+                      }
+                    </button>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <p class="text-center text-muted mb-0">
+                {{ hasActiveFilters ? 'لا توجد مرتجعات مطابقة' : 'لا توجد مرتجعات' }}
+              </p>
+            }
+          </div>
         </div>
       </div>
       <!-- Return evidence photo: phone camera (capture) or file picker -->
@@ -251,6 +365,102 @@ function round2(n: number): number {
   `,
   styles: [
     `
+      /* Add-return form: searchable batch picker (replaces the long native select). */
+      .batch-picker {
+        position: relative;
+      }
+      .batch-picker .form-control {
+        padding-inline-end: 2.25rem;
+      }
+      .batch-clear {
+        position: absolute;
+        top: 0.55rem;
+        inset-inline-end: 0.5rem;
+        width: 1.75rem;
+        height: 1.75rem;
+        border: 0;
+        border-radius: 50%;
+        background: var(--surface-3);
+        color: var(--muted);
+        font-size: 1.1rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .batch-panel {
+        position: absolute;
+        top: calc(100% + 4px);
+        inset-inline: 0;
+        z-index: 30;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+        max-height: 320px;
+        overflow-y: auto;
+      }
+      .batch-option {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.1rem;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.6rem 0.85rem;
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        text-align: start;
+        cursor: pointer;
+      }
+      .batch-option:last-child {
+        border-bottom: 0;
+      }
+      .batch-option:hover,
+      .batch-option:focus-visible {
+        background: var(--surface-3);
+      }
+      .batch-option-name {
+        font-weight: 600;
+      }
+      .batch-option-meta {
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .batch-empty {
+        padding: 0.75rem 0.85rem;
+        color: var(--muted);
+      }
+      .batch-selected {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.75rem;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      /* Reason quick chips under the reason field. */
+      .reason-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: 0.45rem;
+      }
+      .reason-chip {
+        border: 1px solid var(--border);
+        background: var(--surface-3);
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-weight: 600;
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .reason-chip.active {
+        background: var(--brand);
+        border-color: var(--brand);
+        color: #fff;
+      }
       .policy-filter {
         flex: 1 1 260px;
         min-width: 0;
@@ -392,6 +602,77 @@ function round2(n: number): number {
           height: 36px;
         }
       }
+      /* Return-to-supplier button: true blue (Bootstrap primary is orange in this theme). */
+      .btn-return {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+      }
+      .btn-return:hover,
+      .btn-return:focus-visible {
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+        color: #fff;
+      }
+      .btn-return:disabled {
+        background: #2563eb;
+        border-color: #2563eb;
+      }
+      /* Mobile return cards (replace the table on narrow screens). */
+      .returns-cards {
+        display: none;
+      }
+      .return-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 0.75rem 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .return-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .return-card-name {
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+      }
+      .return-card-status {
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .return-card-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+      .return-card-actions {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .return-card-btn {
+        flex: 1 1 0;
+      }
+      @media (max-width: 640px) {
+        .returns-table-wrap {
+          display: none;
+        }
+        .returns-cards {
+          display: grid;
+          gap: 0.75rem;
+        }
+      }
     `,
   ],
 })
@@ -406,7 +687,9 @@ export class Returns {
   readonly statusLabel = RETURN_STATUS_LABEL;
   readonly sourceLabel = returnSourceLabel;
   batchId = '';
-  barcodeQuery = '';
+  batchQuery = '';
+  readonly batchPickerOpen = signal(false);
+  readonly reasonOptions = ['قرب انتهاء الصلاحية', 'هوالك وتوالف', 'انتهت الصلاحية'];
   quantity = 1;
   date = todayStr();
   reason = 'قرب انتهاء الصلاحية';
@@ -419,48 +702,87 @@ export class Returns {
   /** Return the next photo attaches to + the row currently uploading. */
   photoTarget: ReturnRecord | null = null;
   readonly photoUploadingId = signal('');
-  /** The return row currently being confirmed/cancelled (spinner + no double-taps). */
-  readonly statusBusy = signal<{ id: string; status: Exclude<ReturnStatus, 'pending'> } | null>(null);
+  /** The return row currently being destroyed/returned (spinner + no double-taps). */
+  readonly statusBusy = signal<{ id: string; action: 'destroy' | 'return' } | null>(null);
 
-  /** Batch rows narrowed by the typed barcode (exact match first, then contains). */
-  get filteredBatchRows() {
-    const q = this.barcodeQuery.trim();
+  /** Batch rows matching the typed text: product name (substring, Arabic-tolerant) first, then supplier, then barcode. */
+  get batchSuggestions(): BatchRow[] {
+    const raw = this.batchQuery.trim();
+    if (!raw) return [];
+    const q = normalizeAr(raw);
     const rows = this.products.batchRows();
-    if (!q) return rows;
-    const exact = rows.filter((r) => r.product.barcode && r.product.barcode === q);
-    if (exact.length) return exact;
-    return rows.filter((r) => r.product.barcode && r.product.barcode.includes(q));
+    const byName = rows.filter((r) => normalizeAr(r.product.name).includes(q));
+    const bySupplier = rows.filter((r) => normalizeAr(r.companyName).includes(q));
+    const byBarcode = rows.filter((r) => r.product.barcode && r.product.barcode.includes(raw));
+    const seen = new Set<string>();
+    const out: BatchRow[] = [];
+    for (const r of [...byName, ...bySupplier, ...byBarcode]) {
+      if (!seen.has(r.batch.id)) {
+        seen.add(r.batch.id);
+        out.push(r);
+      }
+    }
+    return out.slice(0, 8);
   }
 
-  /** Hint under the barcode field: product with no batches, or no such barcode. */
+  /** The batch currently picked in the form, if any. */
+  get selectedBatchRow(): BatchRow | undefined {
+    return this.batchId ? this.products.batchRows().find((r) => r.batch.id === this.batchId) : undefined;
+  }
+
+  /** Hint under the picker: no product by that name/barcode, or product with no batches. */
   get barcodeNote(): string {
-    const q = this.barcodeQuery.trim();
+    const q = this.batchQuery.trim();
     if (!q) return '';
     const all = this.products.products();
-    const exact = all.filter((p) => p.barcode && p.barcode === q);
-    const matched = exact.length ? exact : all.filter((p) => p.barcode && p.barcode.includes(q));
-    if (!matched.length) return 'لا يوجد صنف بهذا الباركود';
+    const byBarcode = all.filter((p) => p.barcode && p.barcode.includes(q));
+    const byName = all.filter((p) => normalizeAr(p.name).includes(normalizeAr(q)));
+    const matched = byBarcode.length ? byBarcode : byName;
+    if (!matched.length) return 'لا يوجد صنف بهذا الاسم أو الباركود';
     const hasBatch = this.products.batchRows().some((r) => matched.some((p) => p.id === r.product.id));
     return hasBatch ? '' : 'المنتج موجود لكن لا توجد تشغيلات له';
   }
 
   get barcodeNoteIsError(): boolean {
-    return this.barcodeNote === 'لا يوجد صنف بهذا الباركود';
+    return this.barcodeNote === 'لا يوجد صنف بهذا الاسم أو الباركود';
   }
 
-  /** Typing a barcode narrows the dropdown; drop a selection that no longer matches. */
-  onBarcodeInput(): void {
-    if (this.batchId && !this.filteredBatchRows.some((r) => r.batch.id === this.batchId)) {
-      this.batchId = '';
-    }
+  /** Typing starts a fresh search: drop the previous selection, open the panel. */
+  onBatchQueryInput(): void {
+    if (this.batchId) this.batchId = '';
+    this.batchPickerOpen.set(true);
   }
 
-  /** USB scanners type fast and finish with Enter: auto-select the exact barcode's batch. */
-  onBarcodeEnter(): void {
-    const q = this.barcodeQuery.trim();
+  /** Enter picks the exact barcode match first (USB scanners type + Enter), else the first suggestion. */
+  onBatchQueryEnter(): void {
+    const q = this.batchQuery.trim();
     if (!q) return;
     const rows = this.products.batchRows().filter((r) => r.product.barcode && r.product.barcode === q);
-    if (rows.length) this.batchId = rows[0].batch.id;
+    if (rows.length) {
+      this.selectBatch(rows[0]);
+      return;
+    }
+    const first = this.batchSuggestions[0];
+    if (first) this.selectBatch(first);
+  }
+
+  /** Pick a suggestion: fills the field with the product name and locks the batch. */
+  selectBatch(row: BatchRow): void {
+    this.batchId = row.batch.id;
+    this.batchQuery = row.product.name;
+    this.batchPickerOpen.set(false);
+  }
+
+  /** Clear the picked batch and the search text. */
+  clearBatchSelection(): void {
+    this.batchId = '';
+    this.batchQuery = '';
+    this.batchPickerOpen.set(false);
+  }
+
+  /** Close the panel shortly after blur so a tap on a suggestion still lands. */
+  onBatchPickerBlur(): void {
+    setTimeout(() => this.batchPickerOpen.set(false), 150);
   }
 
   get selectedSupplierName(): string {
@@ -594,7 +916,8 @@ export class Returns {
       this.message.set('تم تسجيل المرتجع وخصم الكمية من المخزون');
       this.celebration.celebrate();
       this.batchId = '';
-      this.barcodeQuery = '';
+      this.batchQuery = '';
+      this.batchPickerOpen.set(false);
       this.quantity = 1;
       this.notes = '';
     } catch (e) {
@@ -602,14 +925,29 @@ export class Returns {
     }
   }
 
-  async status(id: string, status: Exclude<ReturnStatus, 'pending'>) {
+  /** Destroys a return: it is recorded in waste and leaves the pending returns. */
+  async destroyReturn(id: string) {
     if (this.statusBusy()) return;
-    this.statusBusy.set({ id, status });
+    if (!confirm('هيتم إعدام المرتجع وتسجيله في الهوالك. متأكد؟')) return;
+    this.statusBusy.set({ id, action: 'destroy' });
     try {
-      await this.movements.setReturnStatus(id, status);
-      this.toast.success(
-        status === 'completed' ? 'تم تأكيد القيد' : 'تم إلغاء المرتجع وإرجاع الكمية للمخزون',
-      );
+      await this.movements.destroyReturn(id);
+      this.toast.success('تم إعدام المرتجع وتسجيله في الهوالك');
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : 'حدث خطأ');
+    } finally {
+      this.statusBusy.set(null);
+    }
+  }
+
+  /** Returns a return to its supplier: it leaves the pending returns value. */
+  async returnToSupplier(id: string) {
+    if (this.statusBusy()) return;
+    if (!confirm('هيتم إرجاع المرتجع للمورد وحذفه من قيمة المرتجعات. متأكد؟')) return;
+    this.statusBusy.set({ id, action: 'return' });
+    try {
+      await this.movements.returnToSupplier(id);
+      this.toast.success('تم إرجاع المرتجع للمورد وحذفه من المرتجعات');
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'حدث خطأ');
     } finally {

@@ -843,6 +843,14 @@
   }
 }
 
+/* On phones the topbar stat chips show only on the dashboard — every other
+   page hides them so the content starts sooner. */
+@media (max-width: 900px) {
+  .topbar-chips--hide-mobile {
+    display: none;
+  }
+}
+
 @media (max-width: 575.98px) {
   .topbar {
     gap: 0.5rem;
