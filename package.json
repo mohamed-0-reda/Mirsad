@@ -1,4 +1,18 @@
 {
+  "name": "mirsad",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "npm@11.20.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "cap:sync": "npm run build && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "android:apk": "npm run cap:sync && cd android && ./gradlew assembleDebug"
+  },
   "dependencies": {
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
@@ -7,6 +21,8 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@angular/service-worker": "^22.3.0",
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
     "@fontsource-variable/cairo": "^5.3.0",
     "@supabase/supabase-js": "^2.45.0",
     "@zxing/browser": "^0.1.5",
@@ -20,18 +36,8 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@capacitor/cli": "^8.7.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2"
-  },
-  "name": "pharma-stock",
-  "packageManager": "npm@11.20.0",
-  "private": true,
-  "scripts": {
-    "build": "ng build",
-    "ng": "ng",
-    "start": "ng serve",
-    "test": "ng test",
-    "watch": "ng build --watch --configuration development"
-  },
-  "version": "0.0.0"
+  }
 }

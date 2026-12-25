@@ -21,6 +21,11 @@ import { MovementsService } from './core/movements.service';
 import { ProductsService } from './core/products.service';
 import { SettingsService } from './core/settings.service';
 
+/** True when running inside the Capacitor native shell (Android/iOS app). */
+const isNativeApp = (): boolean =>
+  !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+    ?.isNativePlatform?.();
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
@@ -51,6 +56,8 @@ export const appConfig: ApplicationConfig = {
         ]);
       })();
     }),
-    provideServiceWorker('ngsw-config.json', { enabled: !isDevMode() }),
+    // No service worker inside the native app: it would pin an old cached
+    // bundle instead of the assets shipped with each APK update.
+    provideServiceWorker('ngsw-config.json', { enabled: !isDevMode() && !isNativeApp() }),
   ],
 };
